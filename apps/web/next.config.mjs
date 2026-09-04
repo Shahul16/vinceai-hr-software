@@ -2,6 +2,14 @@
 export default {
   reactStrictMode: true,
   transpilePackages: ["@vw/core", "@vw/db", "@vw/billing", "@vw/obligations", "@vw/rules", "@vw/workdays"],
+  serverExternalPackages: ["@prisma/client"],
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/.prisma/client/**",
+      "./node_modules/@prisma/client/**",
+      "../../node_modules/.pnpm/@prisma+client@5.20.0_prisma@5.20.0/node_modules/.prisma/client/**"
+    ]
+  },
   async headers() {
     return [{
       source: "/:path*",

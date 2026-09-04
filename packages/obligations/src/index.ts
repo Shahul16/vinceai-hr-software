@@ -7,9 +7,9 @@ import {
   addWorkingDays, assertIsoDate, bankHolidaysBetween, workingDaysBetween,
   type IsoDate, type Nation
 } from "@vw/workdays";
-import type { DomainChange, Obligation, RuleId, TraceStep } from "./types.js";
+import type { DomainChange, Obligation, RuleId, TraceStep } from "./types";
 
-export * from "./types.js";
+export * from "./types";
 
 const SMS_ACTION =
   "Report via the Sponsorship Management System, then record the SMS reference here as evidence.";
