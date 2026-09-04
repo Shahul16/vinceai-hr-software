@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vince_workforce_test
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+        ports: ["5432:5432"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+
+      - run: pnpm install --frozen-lockfile
+
+      # ── Architectural rules. These are not style preferences; each one
+      #    prevents a specific, previously-identified failure. ──
+      - name: No float in the money path
+        run: |
+          if grep -rnE "parseFloat|Number\(.*\)\s*\*\s*0\.|toFixed\(2\)\s*\*" \
+               packages/billing/src packages/core/src packages/obligations/src \
+               --include="*.ts" | grep -v "\.test\.ts"; then
+            echo "::error::Floating-point arithmetic found in the money path. All money is integer pence."
+            exit 1
+          fi
+
+      - name: No local-disk writes
+        run: |
+          if grep -rnE "fs\.(writeFile|createWriteStream|appendFile)" \
+               packages apps --include="*.ts" --include="*.tsx" \
+               | grep -v node_modules | grep -v "^scripts/"; then
+            echo "::error::Local-disk write found. All files go to object storage (Doc 03 R-09)."
+            exit 1
+          fi
+
+      - name: Engine packages stay pure
+        run: |
+          if grep -rnE "from \"@vw/db\"|require\(.@vw/db.\)|fetch\(|new Date\(\)" \
+               packages/obligations/src packages/workdays/src \
+               --include="*.ts" | grep -v "\.test\.ts"; then
+            echo "::error::I/O, DB access or an implicit clock found in a pure engine package."
+            exit 1
+          fi
+
+      - name: Modules never import each other directly
+        run: |
+          if grep -rn "@vw/people" packages/sponsor/src 2>/dev/null || \
+             grep -rn "@vw/sponsor" packages/people/src 2>/dev/null; then
+            echo "::error::Cross-module import. All cross-module effects go through @vw/obligations."
+            exit 1
+          fi
+
+      - name: No premature HMRC recognition claim
+        run: |
+          if grep -rniE "hmrc[- ]recognised|hmrc[- ]recognized|hmrc approved" \
+               apps packages --include="*.ts" --include="*.tsx" --include="*.md" \
+               | grep -v node_modules | grep -v "recognition in progress"; then
+            echo "::error::Copy claims HMRC recognition. Not until the GOV.UK listing is live (VAI-SVC-CAT-01 Annex A)."
+            exit 1
+          fi
+
+      - name: No implied Home Office submission
+        run: |
+          if grep -rniE "submit(s|ted)? to (the )?(home office|ukvi)|auto-submit to sms" \
+               apps packages --include="*.ts" --include="*.tsx" \
+               | grep -v node_modules | grep -v "does not submit" | grep -v "never submit"; then
+            echo "::error::Copy implies we submit to the Home Office. There is no SMS API."
+            exit 1
+          fi
+
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          AUTH_SECRET: ci-only-secret-value-at-least-32-chars
+          APP_URL: http://localhost:3000
+          STRIPE_SECRET_KEY: sk_test_ci
+          STRIPE_PUBLISHABLE_KEY: pk_test_ci
+          STRIPE_WEBHOOK_SECRET: whsec_ci

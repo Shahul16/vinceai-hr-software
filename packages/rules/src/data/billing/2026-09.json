@@ -1,0 +1,43 @@
+{
+  "domain": "billing",
+  "version": "billing-2026-09.1",
+  "effectiveFrom": "2026-09-01",
+  "effectiveTo": null,
+  "approvedBy": ["shahul@vinceai.co.uk"],
+  "approvedOn": "2026-09-04",
+
+  "ukVatRateBasisPoints": {
+    "value": 2000,
+    "sourceUrl": "https://www.gov.uk/vat-rates",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Standard rate 20%."
+  },
+  "vatRegistrationThresholdPence": {
+    "value": 9000000,
+    "sourceUrl": "https://www.gov.uk/vat-registration/when-to-register",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "£90,000 taxable turnover. CONFIRM current threshold before relying on it for a registration decision."
+  },
+  "vatInvoiceRetentionYears": {
+    "value": 6,
+    "sourceUrl": "https://www.gov.uk/vat-record-keeping",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk"
+  },
+  "bacsAdvanceNoticeWorkingDays": {
+    "value": 3,
+    "sourceUrl": "https://www.bacs.co.uk/services/direct-debit/",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Advance notice required before collecting under the Direct Debit Guarantee. Scheme rules govern; CONFIRM with the sponsoring bank or Stripe's Bacs documentation."
+  },
+  "consumerPriceNoticeDays": {
+    "value": 60,
+    "sourceUrl": "https://www.gov.uk/vat-rates",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Our own commercial promise (Doc 02), not a statutory requirement."
+  }
+}

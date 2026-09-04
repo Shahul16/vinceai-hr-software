@@ -1,0 +1,62 @@
+# Vince Workforce — Cursor rules
+
+## Context
+UK workforce compliance platform: Vince Sponsor (UKVI) + Vince People (HR) + RegWatch, with
+Vince Payroll (HMRC) in Phase 2. One shared employee record serves all three.
+Next.js 15 + TypeScript strict + Postgres/Prisma + Tailwind/shadcn + pnpm monorepo.
+Full specifications are in `docs/`. Read `CLAUDE.md` first.
+Phase 1 = sponsor, people, regwatch, obligations. DO NOT write payroll engine code before Sprint 13.
+
+## Absolute rules
+
+1. NEVER write ANY statutory value from memory — tax rates, thresholds, NI category letters,
+   statutory payment amounts, reporting deadlines, retention periods, civil penalty amounts,
+   sponsor duties, or employment law dates. Read them from `packages/rules/data/<domain>/`.
+   If a value is absent or marked NEEDS_VERIFICATION, STOP AND ASK.
+   A wrong pay figure costs money; a wrong reporting deadline can cost a customer their
+   sponsor licence and curtail their workers' visas to 60 days.
+2. All money is integer pence. Variables and fields end in `Pence`. No floats in the money path.
+   Use `roundDownToPenny` / `roundDownToPound` / `roundHalfDownToPenny`, never bare `Math.round`.
+3. `packages/engine` and `packages/obligations` are pure: no DB, no network, no fs,
+   no `Date.now()`, no randomness. `packages/regwatch` is the ONLY package that may fetch
+   externally. Module packages (`sponsor`, `people`) never import each other — cross-module
+   effects go through `obligations`.
+3b. ONE shared employee record in `packages/core`. Modules add facets, never their own person.
+4. No local-disk writes anywhere. Files go to Cloudflare R2.
+5. Every database query goes through a tenant-scoped repository. Out-of-scope → 404, never 403.
+6. Approved pay runs are immutable. Corrections create a new pay run referencing the original.
+7. No `console.log`. Use the structured logger.
+8. Never log, return or render a NINO, bank detail, Gateway credential, passport number,
+   visa number or share code.
+9. Deadlines are WORKING DAYS via `packages/workdays` with the correct nation's bank holidays.
+   Never naive date arithmetic.
+10. Immigration documents and right-to-work checks are append-only. Supersede, never delete.
+11. RegWatch never activates a change without a recorded human approval (two for
+    calculation-affecting). A failing source alerts; it is NEVER treated as "no change".
+12. Style from `docs/18-design-system.md` tokens. Monochrome base (Vince AI brand);
+    chromatic colour signals compliance state ONLY, always with an icon and a word too.
+
+## Copy rules (these are legal boundaries, not style preferences)
+- Never imply we submit to the Home Office. Say "prepared and tracked", never "submitted".
+- Never give legal or immigration advice; never assess someone's right to work or the
+  fairness of a dismissal. Surface the duty, cite the source, flag judgement for advice.
+- Never claim guaranteed compliance.
+- Never say "HMRC recognised" until the CEO confirms the GOV.UK listing is live.
+
+## Style
+- TypeScript strict. No `any`. No non-null assertions without a comment explaining why.
+- Zod for every boundary — API input, environment variables, external responses, the rates file.
+- Named exports. No default exports except Next.js pages/layouts.
+- Server Components by default; `'use client'` only when interactivity requires it.
+- Errors: typed domain errors, mapped to RFC 9457 Problem Details at the API boundary.
+- Dates: `date-fns` with explicit UTC handling. Never rely on the machine timezone.
+- File naming: kebab-case. Types and components: PascalCase. Functions and variables: camelCase.
+
+## Testing
+- Vitest for unit and integration; Playwright for E2E.
+- `packages/engine` requires 100% line and branch coverage. Everything else, 80%.
+- Every bug fix ships with a test that fails without the fix.
+- Never skip, `.only`, or delete a test to make CI green.
+
+## When in doubt
+Ask. Do not guess on anything statutory, security-related, or that changes calculation output.

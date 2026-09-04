@@ -1,0 +1,49 @@
+{
+  "domain": "employment",
+  "version": "employment-2026-09.1",
+  "effectiveFrom": "2026-09-01",
+  "effectiveTo": null,
+  "approvedBy": ["shahul@vinceai.co.uk"],
+  "approvedOn": "2026-09-04",
+
+  "statementOfParticularsDueDays": {
+    "value": 0,
+    "sourceUrl": "https://www.gov.uk/employment-contracts-and-conditions",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Due on or before the first day of employment."
+  },
+  "tribunalTimeLimitMonths": {
+    "value": 6,
+    "sourceUrl": "https://www.acas.org.uk/employment-rights-act-2025",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Extended from 3 to 6 months with effect from 1 October 2026 (Employment Rights Act 2025)."
+  },
+  "unfairDismissalQualifyingMonths": {
+    "value": 24,
+    "sourceUrl": "https://www.acas.org.uk/employment-rights-act-2025",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Reduces to 6 months from January 2027. RegWatch must land the new value with effectiveFrom set to the commencement date, NOT the deploy date."
+  },
+  "statutorySickPayWeeklyPence": {
+    "value": 12325,
+    "sourceUrl": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "£123.25/week. SSP waiting-day and LEL conditions changed on 6 Apr 2026 — CONFIRM before implementing SSP entitlement."
+  },
+  "nationalMinimumWageHourlyPence": {
+    "age21AndOver": { "value": 1271, "sourceUrl": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", "verifiedOn": "2026-09-03", "verifiedBy": "shahul@vinceai.co.uk" },
+    "age18to20":    { "value": 1085, "sourceUrl": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", "verifiedOn": "2026-09-03", "verifiedBy": "shahul@vinceai.co.uk" },
+    "under18":      { "value":  800, "sourceUrl": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", "verifiedOn": "2026-09-03", "verifiedBy": "shahul@vinceai.co.uk" },
+    "apprentice":   { "value":  800, "sourceUrl": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", "verifiedOn": "2026-09-03", "verifiedBy": "shahul@vinceai.co.uk" }
+  },
+  "statutoryHolidayWeeks": {
+    "value": 5.6,
+    "sourceUrl": "https://www.gov.uk/holiday-entitlement-rights",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk"
+  }
+}

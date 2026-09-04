@@ -1,0 +1,75 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { poundsToPence } from "@vw/core";
+import { assertEmployeeInScope, prisma } from "@vw/db";
+import { assertIsoDate } from "@vw/workdays";
+import { applyChange } from "@/lib/obligations-service";
+import { getTenantContext } from "@/lib/session";
+
+export const runtime = "nodejs";
+
+const body = z.object({
+  newAnnualSalaryPounds: z.number().positive(),
+  effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+/**
+ * Change an employee's salary.
+ *
+ * This is the endpoint that demonstrates the whole product: a salary change
+ * is a payroll event, an HR event AND — when the employee is sponsored and
+ * the new figure diverges from their Certificate of Sponsorship — a Home
+ * Office reporting duty with a 10-working-day deadline.
+ *
+ * The change and the duty commit in one transaction. A salary change that
+ * lands without its reporting duty is exactly the failure mode this product
+ * exists to prevent.
+ */
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  const userId = req.headers.get("x-demo-user-id");
+  if (!userId) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+
+  const parsed = body.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json(
+      { type: "about:blank", title: "Validation failed", status: 422, errors: parsed.error.issues },
+      { status: 422 }
+    );
+  }
+
+  const ctx = await getTenantContext(userId);
+  await assertEmployeeInScope(ctx, id);   // throws NotFoundError -> 404, never 403
+
+  const employee = await prisma.employee.findUniqueOrThrow({ where: { id } });
+  const fromPence = employee.annualSalaryPence;
+  const toPence = poundsToPence(parsed.data.newAnnualSalaryPounds);
+  const on = assertIsoDate(parsed.data.effectiveDate);
+
+  const obligations = await applyChange({
+    ctx,
+    employeeId: id,
+    change: { kind: "salary_changed", on, fromPence, toPence },
+    today: assertIsoDate(new Date().toISOString().slice(0, 10)),
+    triggeredByEntityType: "Employee",
+    triggeredByEntityId: id,
+    mutate: async (tx) => {
+      await tx.employee.update({ where: { id }, data: { annualSalaryPence: toPence } });
+    }
+  });
+
+  return NextResponse.json({
+    employeeId: id,
+    fromPence,
+    toPence,
+    obligationsCreated: obligations.map((o) => ({
+      ruleId: o.ruleId,
+      title: o.title,
+      dueOn: o.dueOn,
+      workingDaysAllowed: o.workingDaysAllowed,
+      action: o.action,
+      trace: o.trace
+    }))
+  });
+}

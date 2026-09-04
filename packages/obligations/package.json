@@ -1,0 +1,6 @@
+{
+  "name": "@vw/obligations", "version": "0.1.0", "type": "module",
+  "main": "./src/index.ts", "types": "./src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run --dir ." },
+  "dependencies": { "@vw/core": "workspace:*", "@vw/rules": "workspace:*", "@vw/workdays": "workspace:*" }
+}
