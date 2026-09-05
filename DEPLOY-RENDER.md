@@ -99,8 +99,8 @@ error rather than a build-time artefact.
 
 ## Choices in `render.yaml` worth not "fixing"
 
-- **`autoDeploy: false`.** Payroll runs and Home Office deadlines do not pause
-  for a bad deploy. Promote deliberately.
+- **`autoDeploy: true`.** Render deploys validated commits pushed to `main`;
+   keep database migrations and production secrets configured before merging.
 - **Migrations in `preDeployCommand`, not the build.** A build can run on a
   branch, in a preview, or be retried — migrating from there means a retry can
   re-run a migration against live customer data. `preDeployCommand` needs a

@@ -22,7 +22,7 @@ services:
     region: frankfurt          # closest Render region to the UK; all data stays in the EU
     plan: starter              # preDeployCommand requires a paid instance type — see SETUP note
     branch: main
-    autoDeploy: false          # payroll and compliance deadlines do not pause for a bad deploy
+    autoDeploy: true           # deploy validated commits pushed to main automatically
 
     buildCommand: |
       corepack enable
