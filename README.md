@@ -30,14 +30,15 @@ compromised for convenience.
 | `@vw/core` — the shared employee record | ✅ Complete |
 | `@vw/obligations` — the cross-module engine | ✅ Complete, 23 tests |
 | `@vw/billing` — Stripe, Bacs Direct Debit, VAT, metering, dunning | ✅ Complete, 36 tests |
+| `@vw/auth` — argon2id, TOTP MFA, recovery codes, sessions, throttling | ✅ Complete, 19 tests |
 | `@vw/db` — Prisma schema, tenancy, audit, hardening SQL | ✅ Schema complete; repositories partial |
 | `apps/web` — pricing, billing, Stripe webhooks, salary API | 🟡 Working slice |
-| Auth (Auth.js + TOTP MFA) | 🔴 Stub — ticket VW-007 |
-| Sponsor screens (workers, duties, evidence packs) | 🔴 Tickets VW-008 → VW-052 |
+| Auth (VW-007) — login, logout, MFA enrolment, server-side sessions | ✅ Wired; `x-demo-user-id` removed |
+| Sponsor screens — workers list, duties, discharge, right to work | 🟡 Workers + duties shipped; evidence packs outstanding (VW-049) |
 | RegWatch pipeline | 🔴 Tickets VW-023 → VW-031 |
 | Payroll (`@vw/engine`, `@vw/rti`) | 🔴 Phase 2, sprint 13+ |
 
-**93 tests passing.** Run `pnpm test`.
+**127 tests passing.** Run `pnpm test`.
 
 ## Quick start
 
@@ -70,7 +71,11 @@ specific failure, and every one of them is easy to breach under deadline.
    `@vw/obligations`.
 6. **No "HMRC recognised" claim** until the GOV.UK listing is live.
 7. **No copy implying we submit to the Home Office.** There is no SMS API.
-   We prepare, remind and evidence — that is the honest promise.
+   We prepare, remind and evidence — that is the honest promise. (Negated
+   forms are allowed: stating the boundary plainly is required, not banned.)
+8. **No route may trust a client-supplied user header.** All authorisation
+   goes through `currentContext()`, which resolves a server-side session and
+   enforces MFA for privileged roles.
 
 ## Billing
 
@@ -123,9 +128,9 @@ Honest accounting, so nobody assumes more was checked than was:
 
 | Check | Result |
 |---|---|
-| `pnpm test` — 93 tests across workdays, rules, obligations, billing | ✅ Passing |
-| `tsc --noEmit` on workdays, rules, core, obligations, billing | ✅ Clean, `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` |
-| All seven CI architectural rules, run against this code | ✅ Passing |
+| `pnpm test` — 127 tests across workdays, rules, obligations, billing, auth | ✅ Passing |
+| `tsc --noEmit` on workdays, rules, core, obligations, billing, auth | ✅ Clean, `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` |
+| All eight CI architectural rules, run against this code | ✅ Passing |
 | Prisma schema — structure, relations, integer-pence money columns | ✅ Verified structurally (21 models, 16 enums, 22 relations, 0 non-integer money columns) |
 | `prisma validate` / `prisma generate` | ⚠️ **Not run** — the build sandbox blocks Prisma's engine download. Run `pnpm db:generate` locally as the first thing you do; expect small fixes. |
 | `apps/web` typecheck and build | ⚠️ **Not run** — needs the generated Prisma client. Same first step. |

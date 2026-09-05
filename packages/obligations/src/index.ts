@@ -10,6 +10,7 @@ import {
 import type { DomainChange, Obligation, RuleId, TraceStep } from "./types.js";
 
 export * from "./types.js";
+export * from "./right-to-work.js";
 
 const SMS_ACTION =
   "Report via the Sponsorship Management System, then record the SMS reference here as evidence.";
