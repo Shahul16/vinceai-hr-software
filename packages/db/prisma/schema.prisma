@@ -49,8 +49,48 @@ model User {
   passwordHash String?
   mfaSecret    String?      // encrypted at the application layer
   mfaEnabled   Boolean      @default(false)
+  mfaEnrolledAt DateTime?
+  lastLoginAt  DateTime?
   createdAt    DateTime     @default(now())
-  memberships  Membership[]
+
+  memberships   Membership[]
+  sessions      Session[]
+  recoveryCodes RecoveryCode[]
+}
+
+// Single-use codes for a lost authenticator device. Stored as SHA-256 —
+// they are high-entropy random values, so a fast hash is appropriate here
+// (unlike a password, which needs argon2). Shown to the user exactly once.
+model RecoveryCode {
+  id       String    @id @default(cuid())
+  userId   String
+  codeHash String
+  usedAt   DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, usedAt])
+}
+
+// Server-side sessions, so a session can be revoked centrally — a JWT
+// cannot be. That matters when an admin is removed from an organisation
+// and must lose access to compliance records immediately, not at expiry.
+model Session {
+  id             String   @id @default(cuid())
+  userId         String
+  tokenHash      String   @unique
+  organisationId String?
+  mfaSatisfied   Boolean  @default(false)
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
 }
 
 enum Role { owner admin payroll_operator approver read_only employee }

@@ -2,15 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@vw/db";
 import { createPortalSession } from "@vw/billing";
 import { env } from "@/lib/env";
-import { getTenantContext } from "@/lib/session";
+import { authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
 
-export async function POST(req: Request) {
-  const userId = req.headers.get("x-demo-user-id");
-  if (!userId) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-
-  const ctx = await getTenantContext(userId);
+export async function POST() {
+  const auth = await currentContext();
+  if (!auth.ok) return authProblem(auth.failure);
+  const ctx = auth.ctx;
   const sub = await prisma.subscription.findFirst({ where: { organisationId: ctx.organisationId } });
   if (!sub) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

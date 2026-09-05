@@ -1,11 +1,11 @@
 import { prisma, type TenantContext } from "@vw/db";
 
 /**
- * Resolve the tenant context for a request.
+ * Resolve the tenant context for an authenticated user.
  *
- * Replace `getUserIdFromRequest` with the real Auth.js session lookup when
- * wiring auth (ticket VW-007). Everything downstream already depends on this
- * shape, so the swap is local.
+ * Callers should not use this directly — go through `currentContext()` in
+ * lib/auth-context.ts, which resolves the session cookie first and enforces
+ * the MFA requirement for privileged roles.
  */
 export async function getTenantContext(userId: string, organisationId?: string): Promise<TenantContext> {
   const memberships = await prisma.membership.findMany({

@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export function LoginForm({ mfaHint }: { mfaHint: boolean }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [needsMfa, setNeedsMfa] = useState(mfaHint);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          ...(totpCode ? { totpCode } : {})
+        })
+      });
+      const data = (await res.json()) as { mfaRequired?: boolean; detail?: string; title?: string };
+
+      if (res.status === 429) {
+        setError(data.detail ?? "Too many attempts. Please wait a moment before trying again.");
+        return;
+      }
+      if (!res.ok) {
+        if (data.mfaRequired) {
+          setNeedsMfa(true);
+          setError(null);
+          return;
+        }
+        // One message for every credential failure — never reveals whether
+        // the account exists.
+        setError(data.detail ?? "Check your email and password and try again.");
+        return;
+      }
+      router.push("/duties");
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <div>
+        <label htmlFor="email" className="label block mb-1.5">Email</label>
+        <input
+          id="email" type="email" autoComplete="username" required
+          value={email} onChange={(e) => setEmail(e.target.value)}
+          className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px]"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="password" className="label block mb-1.5">Password</label>
+        <input
+          id="password" type="password" autoComplete="current-password" required
+          value={password} onChange={(e) => setPassword(e.target.value)}
+          className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px]"
+        />
+      </div>
+
+      {needsMfa ? (
+        <div>
+          <label htmlFor="totp" className="label block mb-1.5">Authenticator code</label>
+          <input
+            id="totp" inputMode="numeric" autoComplete="one-time-code"
+            pattern="[0-9]*" maxLength={7} required
+            value={totpCode} onChange={(e) => setTotpCode(e.target.value)}
+            className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px] font-mono tabular"
+          />
+          <p className="text-[11.5px] text-ink-muted mt-1.5">
+            Six digits from your authenticator app. Lost your device? Use a recovery code.
+          </p>
+        </div>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="text-[12.5px] text-state-critical bg-state-criticalBg rounded-sm px-3 py-2">
+          {error}
+        </p>
+      ) : null}
+
+      <button className="btn-primary w-full" type="submit" disabled={busy}>
+        {busy ? "Signing in…" : "Sign in"}
+      </button>
+    </form>
+  );
+}

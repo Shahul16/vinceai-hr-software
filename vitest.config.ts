@@ -12,7 +12,8 @@ export default defineConfig({
       "@vw/core": pkg("core"),
       "@vw/obligations": pkg("obligations"),
       "@vw/billing": pkg("billing"),
-      "@vw/contracts": pkg("contracts")
+      "@vw/contracts": pkg("contracts"),
+      "@vw/auth": pkg("auth")
     }
   },
   test: {

@@ -64,6 +64,14 @@ jobs:
             exit 1
           fi
 
+      - name: No header-trusting auth
+        run: |
+          if grep -rnE "headers\.get\(.x-(demo|debug|test)-user" apps packages \
+               --include="*.ts" --include="*.tsx" | grep -v node_modules; then
+            echo "::error::A route is trusting a client-supplied user header. Use currentContext()."
+            exit 1
+          fi
+
       - name: No premature HMRC recognition claim
         run: |
           if grep -rniE "hmrc[- ]recognised|hmrc[- ]recognized|hmrc approved" \
@@ -75,10 +83,14 @@ jobs:
 
       - name: No implied Home Office submission
         run: |
+          # Catches claims that we submit to the Home Office, while allowing
+          # any NEGATED form ("we do not submit", "never submits", "cannot
+          # submit") — stating the boundary plainly is required, not banned.
           if grep -rniE "submit(s|ted)? to (the )?(home office|ukvi)|auto-submit to sms" \
                apps packages --include="*.ts" --include="*.tsx" \
-               | grep -v node_modules | grep -v "does not submit" | grep -v "never submit"; then
-            echo "::error::Copy implies we submit to the Home Office. There is no SMS API."
+               | grep -v node_modules \
+               | grep -viE "(do|does|did|will|would|can|could|cannot|can't|don't|doesn't|never|not|no) +(not +)?submit"; then
+            echo "::error::Copy implies we submit to the Home Office. There is no SMS API — we prepare, remind and evidence."
             exit 1
           fi
 

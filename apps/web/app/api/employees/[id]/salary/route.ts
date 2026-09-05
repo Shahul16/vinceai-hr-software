@@ -4,7 +4,7 @@ import { poundsToPence } from "@vw/core";
 import { assertEmployeeInScope, prisma } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
-import { getTenantContext } from "@/lib/session";
+import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
 
@@ -28,8 +28,10 @@ const body = z.object({
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const userId = req.headers.get("x-demo-user-id");
-  if (!userId) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const auth = await currentContext();
+  if (!auth.ok) return authProblem(auth.failure);
+  const denied = assertCanWrite(auth.ctx);
+  if (denied) return denied;
 
   const parsed = body.safeParse(await req.json());
   if (!parsed.success) {
@@ -39,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  const ctx = await getTenantContext(userId);
+  const ctx = auth.ctx;
   await assertEmployeeInScope(ctx, id);   // throws NotFoundError -> 404, never 403
 
   const employee = await prisma.employee.findUniqueOrThrow({ where: { id } });

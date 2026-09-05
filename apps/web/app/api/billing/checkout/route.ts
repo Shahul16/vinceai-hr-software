@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@vw/db";
 import { createCheckoutSession, getPlan, planList } from "@vw/billing";
 import { env } from "@/lib/env";
-import { getTenantContext } from "@/lib/session";
+import { authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
 
@@ -21,11 +21,11 @@ export async function POST(req: Request) {
     );
   }
 
-  // TODO(VW-007): replace with the real Auth.js session lookup.
-  const userId = req.headers.get("x-demo-user-id");
-  if (!userId) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-
-  const ctx = await getTenantContext(userId, parsed.data.organisationId);
+  // Billing changes money, so this route requires a satisfied second factor —
+  // currentContext() enforces that for every privileged role.
+  const auth = await currentContext(parsed.data.organisationId);
+  if (!auth.ok) return authProblem(auth.failure);
+  const ctx = auth.ctx;
   const org = await prisma.organisation.findFirst({ where: { id: ctx.organisationId } });
   // Out of scope returns 404, never 403 — 403 would confirm the org exists.
   if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     where: { organisationId: org.id, status: { in: ["active", "trialing"] } }
   });
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: ctx.userId } });
   const plan = getPlan(parsed.data.planKey as never);
 
   const session = await createCheckoutSession({
