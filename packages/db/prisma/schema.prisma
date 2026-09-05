@@ -1,0 +1,516 @@
+// Vince Workforce — database schema
+//
+// Conventions, enforced by review:
+//   * All money is INTEGER PENCE. Column names end in `Pence`. There is no
+//     Decimal or Float anywhere in the money path.
+//   * Every tenant-scoped table carries organisationId (and employerId where
+//     applicable) and is only reachable through a tenant-scoped repository.
+//   * Immigration documents, right-to-work checks and audit events are
+//     APPEND-ONLY. Superseding is the only update; there is no delete path.
+//   * Retention is per data category, never global — right-to-work evidence
+//     is kept 2 years past employment, Appendix D records 1 year+, payroll
+//     3-6 years. Getting this wrong is itself a data protection breach.
+
+generator client { provider = "prisma-client-js" }
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ─── Tenancy & identity ──────────────────────────────────────────────────
+
+enum OrgType { employer bureau }
+
+model Organisation {
+  id                String   @id @default(cuid())
+  name              String
+  type              OrgType  @default(employer)
+  countryCode       String   @default("GB")
+  vatNumber         String?
+  vatNumberVerified Boolean  @default(false)
+  isBusiness        Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  employers     Employer[]
+  users         Membership[]
+  subscriptions Subscription[]
+  invoices      Invoice[]
+  auditEvents   AuditEvent[]
+  webhookEvents ProcessedWebhookEvent[]
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String?
+  passwordHash String?
+  mfaSecret    String?      // encrypted at the application layer
+  mfaEnabled   Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  memberships  Membership[]
+}
+
+enum Role { owner admin payroll_operator approver read_only employee }
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  organisationId String
+  employerId     String?      // null = the whole organisation
+  role           Role
+  createdAt      DateTime     @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  employer     Employer?    @relation(fields: [employerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organisationId, employerId])
+  @@index([organisationId])
+}
+
+enum Nation { england_and_wales scotland northern_ireland }
+
+model Employer {
+  id             String   @id @default(cuid())
+  organisationId String
+  legalName      String
+  tradingName    String?
+  companyNumber  String?
+  addressLine1   String?
+  addressLine2   String?
+  city           String?
+  postcode       String?
+  nation         Nation   @default(england_and_wales)
+  payeReference  String?  // format: 123/AB456
+  accountsOfficeReference String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation     Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  memberships      Membership[]
+  employees        Employee[]
+  sponsorLicences  SponsorLicence[]
+  obligations      Obligation[]
+  auditEvents      AuditEvent[]
+
+  @@index([organisationId])
+}
+
+// ─── The shared employee record ──────────────────────────────────────────
+
+enum EmploymentStatus { pending active left }
+enum ContractType { permanent fixed_term casual zero_hours agency apprentice }
+
+model Employee {
+  id         String   @id @default(cuid())
+  employerId String
+  payrollId  String   // unique per employer, NEVER reused — a reused id makes HMRC create a duplicate employment
+  forename   String
+  middleNames String?
+  surname    String
+  dateOfBirth DateTime @db.Date
+  email      String?
+  phone      String?
+  addressLine1 String?
+  addressLine2 String?
+  city       String?
+  postcode   String?
+  nation     Nation   @default(england_and_wales)
+
+  employmentStartDate    DateTime  @db.Date
+  // Differs from the start date after TUPE or re-engagement. Unfair
+  // dismissal qualifying periods turn on this, not on the start date.
+  continuousServiceDate  DateTime  @db.Date
+  leavingDate            DateTime? @db.Date
+  leavingReason          String?
+  status                 EmploymentStatus @default(active)
+
+  jobTitle               String
+  contractType           ContractType     @default(permanent)
+  contractedHoursPerWeek Decimal          @db.Decimal(5, 2)
+  annualSalaryPence      Int
+  workLocation           String
+  statementOfParticularsIssuedOn DateTime? @db.Date
+
+  ninoEncrypted    Bytes?
+  ninoKeyId        String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  employer            Employer              @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  sponsoredWorker     SponsoredWorker?
+  rightToWorkChecks   RightToWorkCheck[]
+  immigrationDocuments ImmigrationDocument[]
+  absences            Absence[]
+  obligations         Obligation[]
+
+  @@unique([employerId, payrollId])
+  @@index([employerId, status])
+}
+
+// ─── Sponsor facet ───────────────────────────────────────────────────────
+
+enum SponsorRating { A B }
+
+model SponsorLicence {
+  id            String   @id @default(cuid())
+  employerId    String
+  licenceNumber String
+  routes        String[]
+  rating        SponsorRating @default(A)
+  grantedOn     DateTime @db.Date
+  expiresOn     DateTime @db.Date
+  cosAllocation Int      @default(0)
+  cosUsed       Int      @default(0)
+  allocationYearEndsOn DateTime @db.Date
+  actionPlanStatus String?
+
+  employer         Employer          @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  keyPersonnel     KeyPersonnel[]
+  sponsoredWorkers SponsoredWorker[]
+
+  @@index([employerId])
+}
+
+enum KeyPersonnelRole { authorising_officer key_contact level1_user level2_user }
+
+model KeyPersonnel {
+  id               String   @id @default(cuid())
+  sponsorLicenceId String
+  role             KeyPersonnelRole
+  personName       String
+  email            String
+  appointedOn      DateTime  @db.Date
+  endedOn          DateTime? @db.Date
+
+  sponsorLicence SponsorLicence @relation(fields: [sponsorLicenceId], references: [id], onDelete: Cascade)
+  @@index([sponsorLicenceId])
+}
+
+enum SponsorRoute { skilled_worker health_and_care global_business_mobility temporary_worker scale_up other }
+
+model SponsoredWorker {
+  id               String @id @default(cuid())
+  employeeId       String @unique
+  sponsorLicenceId String
+  route            SponsorRoute
+
+  // What the CoS SAYS. Divergence between these and the live employee record
+  // is itself reportable — and is only detectable because both live here.
+  cosReference     String
+  cosJobTitle      String
+  cosSocCode       String
+  cosSalaryPence   Int
+  cosHoursPerWeek  Decimal @db.Decimal(5, 2)
+  cosWorkLocation  String
+  cosAssignedOn    DateTime  @db.Date
+  cosExpiresOn     DateTime? @db.Date
+
+  permissionGrantedOn DateTime @db.Date
+  permissionExpiresOn DateTime @db.Date
+  contactDetailsVerifiedOn DateTime? @db.Date
+
+  employee       Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  sponsorLicence SponsorLicence @relation(fields: [sponsorLicenceId], references: [id])
+
+  @@index([sponsorLicenceId])
+}
+
+enum RtwMethod { manual_document online_share_code idsp_digital }
+enum StatutoryExcuse { none indefinite time_limited }
+
+// APPEND-ONLY. A correction is a new row referencing the old one.
+model RightToWorkCheck {
+  id                String   @id @default(cuid())
+  employeeId        String
+  method            RtwMethod
+  performedOn       DateTime @db.Date
+  performedByUserId String
+  listType          String?  // "A" | "B" | null
+  outcome           String   // "confirmed" | "not_confirmed"
+  statusExpiresOn   DateTime? @db.Date
+  shareCodeLast4    String?
+  excuse            StatutoryExcuse
+  excuseExpiresOn   DateTime? @db.Date
+  followUpDueOn     DateTime? @db.Date
+  // Right to work evidence: employment + 2 years. Different from every
+  // other retention period in this schema, on purpose.
+  retainUntil       DateTime? @db.Date
+  evidenceKeys      String[]
+  supersededById    String?
+  createdAt         DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@index([employeeId, performedOn])
+}
+
+model ImmigrationDocument {
+  id             String   @id @default(cuid())
+  employeeId     String
+  documentType   String
+  documentNumberEncrypted Bytes?
+  documentKeyId  String?
+  issuedOn       DateTime? @db.Date
+  expiresOn      DateTime? @db.Date
+  r2Key          String
+  uploadedByUserId String
+  supersededById String?
+  createdAt      DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@index([employeeId, documentType])
+}
+
+// ─── HR ──────────────────────────────────────────────────────────────────
+
+enum AbsenceType {
+  sickness maternity paternity adoption shared_parental
+  parental_bereavement unpaid_parental compassionate jury_service
+  unauthorised other
+}
+
+model Absence {
+  id           String      @id @default(cuid())
+  employeeId   String
+  type         AbsenceType
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  isAuthorised Boolean     @default(true)
+  workingDays  Int
+  notes        String?
+  // The physical link that makes "enter once, obligate everywhere" real.
+  createdObligationId String?
+  createdAt    DateTime    @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@index([employeeId, startDate])
+}
+
+// ─── Obligations ─────────────────────────────────────────────────────────
+
+enum ObligationStatus { open in_progress discharged waived }
+enum ObligationSeverity { blocking critical warning informational }
+
+model Obligation {
+  id          String   @id @default(cuid())
+  employerId  String
+  employeeId  String?
+  ruleId      String
+  severity    ObligationSeverity
+  title       String
+  detail      String
+  action      String
+  createdOn   DateTime @db.Date
+  dueOn       DateTime @db.Date
+  workingDaysAllowed Int?
+  status      ObligationStatus @default(open)
+
+  // How it was discharged. We never submit to the Home Office ourselves —
+  // there is no SMS API — so the customer records their reference here.
+  smsReference   String?
+  dischargedOn   DateTime? @db.Date
+  dischargedByUserId String?
+  waivedReason   String?
+
+  // The "why?" trace, and the rules version that produced it, so a decision
+  // made today is still explainable in six years.
+  trace        Json
+  rulesVersion String
+  triggeredByEntityType String?
+  triggeredByEntityId   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  employer Employer  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employerId, status, dueOn])
+  @@index([employeeId])
+}
+
+// ─── Billing ─────────────────────────────────────────────────────────────
+
+enum SubscriptionStatus { trialing active past_due unpaid canceled incomplete paused }
+enum PaymentMethodKind { card bacs_debit invoice }
+enum AccessLevel { full read_only suspended }
+
+model Subscription {
+  id                   String   @id @default(cuid())
+  organisationId       String
+  planKey              String
+  stripeCustomerId     String
+  stripeSubscriptionId String   @unique
+  stripeMeteredItemId  String?
+  status               SubscriptionStatus
+  paymentMethod        PaymentMethodKind @default(card)
+  // Bacs mandates take several working days to set up. The customer is live
+  // on the plan during that window; we surface the state rather than block.
+  bacsMandateStatus    String?
+  currentPeriodStart   DateTime
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean  @default(false)
+
+  // Dunning
+  firstFailedPaymentOn DateTime?   @db.Date
+  accessLevel          AccessLevel @default(full)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organisation Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  usageRecords UsageRecord[]
+
+  @@index([organisationId])
+}
+
+model UsageRecord {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  periodStart    DateTime @db.Date
+  periodEnd      DateTime @db.Date
+  unit           String   // "sponsored_worker" | "active_employee"
+  // What we bill: active on the last day of the period.
+  billableUnits  Int
+  // Recorded so the customer can SEE we did not bill peak headcount.
+  peakInPeriod   Int
+  everActiveInPeriod Int
+  unitIds        String[]
+  reportedToStripeAt DateTime?
+  idempotencyKey String   @unique
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  @@unique([subscriptionId, periodStart, unit])
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+  organisationId  String
+  stripeInvoiceId String   @unique
+  // Sequential and gap-free — a UK VAT invoice requirement.
+  invoiceNumber   String   @unique
+  invoiceDate     DateTime @db.Date
+  taxPointDate    DateTime @db.Date
+  netPence        Int
+  vatRateBasisPoints Int
+  vatPence        Int
+  grossPence      Int
+  reverseCharge   Boolean  @default(false)
+  invoiceNote     String?
+  supplierVatNumber String?
+  customerName    String
+  customerAddress String
+  customerVatNumber String?
+  status          String
+  paidAt          DateTime?
+  pdfR2Key        String?
+  // VAT records must be kept 6 years.
+  retainUntil     DateTime @db.Date
+  createdAt       DateTime @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+  @@index([organisationId, invoiceDate])
+}
+
+// Webhook idempotency. Stripe retries; a duplicate delivery must never
+// activate a plan twice or send a second dunning email.
+model ProcessedWebhookEvent {
+  id             String   @id             // the Stripe event id
+  organisationId String?
+  type           String
+  processedAt    DateTime @default(now())
+
+  organisation Organisation? @relation(fields: [organisationId], references: [id])
+}
+
+// ─── RegWatch ────────────────────────────────────────────────────────────
+
+model WatchedSource {
+  id             String   @id @default(cuid())
+  path           String   @unique
+  domain         String
+  criticality    String
+  pollCadenceMinutes Int
+  govukContentId String?
+  lastPublicUpdatedAt DateTime?
+  lastContentHash String?
+  lastPolledAt   DateTime?
+  // Silence is a failure signal, never "no change".
+  consecutiveFailures Int @default(0)
+
+  detections ChangeDetection[]
+}
+
+model ChangeDetection {
+  id          String   @id @default(cuid())
+  sourceId    String
+  detectedAt  DateTime @default(now())
+  severity    String   // P0 | P1 | P2 | P3
+  changeNote  String?
+  diffR2Key   String?
+  status      String   @default("pending")
+
+  source    WatchedSource    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  proposals ChangeProposal[]
+  @@index([sourceId, detectedAt])
+}
+
+model ChangeProposal {
+  id             String   @id @default(cuid())
+  detectionId    String
+  proposedPatch  Json
+  impactAnalysis Json
+  draftChangelog String
+  draftedBy      String   // "system" | "assisted"
+  status         String   @default("pending")
+  // Two approvers required for anything calculation-affecting.
+  approvedByUserId       String?
+  approvedAt             DateTime?
+  secondApproverUserId   String?
+  secondApprovedAt       DateTime?
+  rejectedReason         String?
+
+  detection ChangeDetection @relation(fields: [detectionId], references: [id], onDelete: Cascade)
+}
+
+model RuleVersion {
+  id            String   @id @default(cuid())
+  domain        String
+  version       String
+  // Activation is by EFFECTIVE DATE, never deploy date.
+  effectiveFrom DateTime @db.Date
+  effectiveTo   DateTime? @db.Date
+  payloadR2Key  String
+  approvalId    String?
+  createdAt     DateTime @default(now())
+
+  @@unique([domain, version])
+  @@index([domain, effectiveFrom])
+}
+
+// ─── Audit ───────────────────────────────────────────────────────────────
+
+// INSERT ONLY. REVOKE UPDATE, DELETE from the application role in migration.
+model AuditEvent {
+  id             String   @id @default(cuid())
+  organisationId String
+  employerId     String?
+  actorUserId    String?
+  actorIp        String?
+  action         String
+  entityType     String
+  entityId       String
+  before         Json?
+  after          Json?
+  occurredAt     DateTime @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  employer     Employer?    @relation(fields: [employerId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, occurredAt])
+}

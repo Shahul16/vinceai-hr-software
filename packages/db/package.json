@@ -1,0 +1,7 @@
+{
+  "name": "@vw/db", "version": "0.1.0", "type": "module",
+  "main": "./src/index.ts", "types": "./src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit", "generate": "prisma generate", "build": "prisma generate" },
+  "dependencies": { "@prisma/client": "^5.20.0", "@vw/core": "workspace:*" },
+  "devDependencies": { "prisma": "^5.20.0", "tsx": "^4.19.1" }
+}

@@ -1,0 +1,71 @@
+{
+  "domain": "immigration",
+  "version": "immigration-2026-09.1",
+  "effectiveFrom": "2026-09-01",
+  "effectiveTo": null,
+  "approvedBy": ["shahul@vinceai.co.uk"],
+  "approvedOn": "2026-09-04",
+
+  "ukviReportingWorkingDays": {
+    "value": 10,
+    "sourceUrl": "https://www.gov.uk/government/collections/sponsorship-information-for-employers-and-educators",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Sponsors must report specified changes via SMS within 10 working days. CONFIRM against Workers and Temporary Workers: guidance for sponsors, Part 3 before go-live."
+  },
+  "absenceReportThresholdWorkingDays": {
+    "value": 10,
+    "sourceUrl": "https://www.gov.uk/government/collections/sponsorship-information-for-employers-and-educators",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Unauthorised absence exceeding 10 consecutive working days is reportable."
+  },
+  "rightToWorkRetentionYearsAfterEmployment": {
+    "value": 2,
+    "sourceUrl": "https://www.gov.uk/government/publications/right-to-work-checks-employers-guide",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Right to work evidence: throughout employment plus 2 years after it ends."
+  },
+  "sponsorRecordRetentionYearsAfterEmployment": {
+    "value": 1,
+    "sourceUrl": "https://www.gov.uk/government/collections/sponsorship-information-for-employers-and-educators",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "Appendix D: duration of employment plus at least 1 year. CONFIRM current period."
+  },
+  "civilPenaltyFirstBreachPence": {
+    "value": 4500000,
+    "sourceUrl": "https://www.gov.uk/government/publications/illegal-working-penalties-codes-of-practice-for-employers",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "£45,000 per illegal worker, first breach."
+  },
+  "civilPenaltyRepeatBreachPence": {
+    "value": 6000000,
+    "sourceUrl": "https://www.gov.uk/government/publications/illegal-working-penalties-codes-of-practice-for-employers",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk",
+    "note": "£60,000 per illegal worker, repeat breach."
+  },
+  "licenceRevocationCurtailmentDays": {
+    "value": 60,
+    "sourceUrl": "https://www.gov.uk/government/collections/sponsorship-information-for-employers-and-educators",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk"
+  },
+  "contactDetailsReverificationMonths": {
+    "value": 12,
+    "sourceUrl": "https://www.gov.uk/government/collections/sponsorship-information-for-employers-and-educators",
+    "verifiedOn": "2026-09-03",
+    "verifiedBy": "shahul@vinceai.co.uk"
+  },
+  "alertLeadDays": {
+    "passportExpiry":           [180, 90, 60, 30, 14, 7, 1],
+    "permissionExpiry":         [180, 90, 60, 30, 14, 7, 3, 1],
+    "rightToWorkFollowUp":      [60, 30, 14, 7, 3, 1],
+    "cosExpiry":                [30, 14, 7],
+    "reportingDutyWorkingDays": [5, 3, 2, 1],
+    "licenceExpiry":            [180, 120, 90, 60, 30]
+  }
+}
