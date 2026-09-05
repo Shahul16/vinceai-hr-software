@@ -1,5 +1,5 @@
-import { prisma } from "./index.js";
-import type { TenantContext } from "./tenancy.js";
+import { prisma } from "./index";
+import type { TenantContext } from "./tenancy";
 
 /**
  * Audit log. Insert-only at the database level — the migration revokes

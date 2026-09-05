@@ -94,9 +94,24 @@ jobs:
             exit 1
           fi
 
+      # Deploy preflight: every check here maps to a build failure that
+      # actually happened while getting this repo onto Render.
+      - run: pnpm preflight
+
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+
+      # Build WITHOUT generating the Prisma client, deliberately. This proves
+      # the build has no build-time dependency on codegen or on a reachable
+      # database — the classic "@prisma/client did not initialize yet" deploy
+      # failure cannot regress silently.
+      - run: pnpm --filter @vw/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      # Then the real production path, exactly as render.yaml runs it.
+      - run: pnpm --filter @vw/db exec prisma generate
+      - run: pnpm --filter @vw/web build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
           AUTH_SECRET: ci-only-secret-value-at-least-32-chars

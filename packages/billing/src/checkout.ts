@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
-import { getPlan, type PlanKey } from "./plans.js";
-import { priceId, stripe } from "./stripe.js";
+import { getPlan, type PlanKey } from "./plans";
+import { priceId, stripe } from "./stripe";
 
 /**
  * CHECKOUT — cards and Bacs Direct Debit.

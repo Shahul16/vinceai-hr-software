@@ -58,12 +58,16 @@ export async function POST(req: Request) {
     where: { userId: result.userId }, select: { organisationId: true }
   });
 
+  // Built conditionally rather than assigning undefined: under
+  // exactOptionalPropertyTypes an explicit `undefined` is not the same as an
+  // absent key, and the compiler is right to reject it.
+  const userAgent = req.headers.get("user-agent");
   const { token, expiresAt } = await createSession({
     userId: result.userId,
     ...(membership ? { organisationId: membership.organisationId } : {}),
     mfaSatisfied: result.mfaSatisfied,
     ipAddress: ip,
-    userAgent: req.headers.get("user-agent") ?? undefined
+    ...(userAgent ? { userAgent } : {})
   });
 
   await prisma.user.update({ where: { id: result.userId }, data: { lastLoginAt: new Date() } });

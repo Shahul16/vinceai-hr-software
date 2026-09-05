@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EmployeeContext, EmployeeId, EmployerId, Pence } from "@vw/core";
 import { poundsToPence } from "@vw/core";
 import { assertIsoDate } from "@vw/workdays";
-import { complianceScore, deriveObligations, deriveStandingObligations } from "./index.js";
+import { complianceScore, deriveObligations, deriveStandingObligations } from "./index";
 
 const d = (s: string) => assertIsoDate(s);
 const TODAY = d("2026-09-04");

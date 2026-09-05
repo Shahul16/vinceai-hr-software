@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { stripe } from "./stripe.js";
+import { stripe } from "./stripe";
 
 /**
  * Stripe webhooks. Two rules govern this file:

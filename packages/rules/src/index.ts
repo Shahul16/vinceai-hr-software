@@ -5,9 +5,9 @@ import billing202609 from "./data/billing/2026-09.json" with { type: "json" };
 import {
   billingRules, employmentRules, immigrationRules,
   type BillingRules, type EmploymentRules, type ImmigrationRules
-} from "./schema.js";
+} from "./schema";
 
-export * from "./schema.js";
+export * from "./schema";
 
 export class RulesError extends Error {
   constructor(readonly code: "INVALID_RULESET" | "NO_RULESET_IN_FORCE", message: string) {

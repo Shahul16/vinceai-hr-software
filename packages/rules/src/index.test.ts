@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getBillingRules, getEmploymentRules, getImmigrationRules, loadedVersions, RulesError } from "./index.js";
-import { immigrationRules } from "./schema.js";
+import { getBillingRules, getEmploymentRules, getImmigrationRules, loadedVersions, RulesError } from "./index";
+import { immigrationRules } from "./schema";
 
 describe("rule loading", () => {
   it("loads every domain and every value carries provenance", () => {

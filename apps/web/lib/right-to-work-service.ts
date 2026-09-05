@@ -43,7 +43,7 @@ export async function recordRightToWorkCheck(args: {
     today
   );
 
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx: typeof prisma) => {
     const row = await tx.rightToWorkCheck.create({
       data: {
         employeeId: args.employeeId,

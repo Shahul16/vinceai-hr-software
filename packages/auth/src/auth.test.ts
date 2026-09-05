@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 // these primitives are pure and must stay testable without a database. The
 // barrel also exports authenticate() and the session helpers, which need
 // Prisma — those are covered by integration tests, not here.
-import { needsRehash } from "./password.js";
-import { checkPasswordShape, isBreachedPassword, validatePassword } from "./policy.js";
+import { needsRehash } from "./password";
+import { checkPasswordShape, isBreachedPassword, validatePassword } from "./policy";
 import {
   generateMfaSecret, generateRecoveryCodes, hashRecoveryCode, mfaProvisioningUri,
   roleRequiresMfa, verifyRecoveryCode, verifyTotp
-} from "./mfa.js";
-import { checkThrottle, MemoryAttemptStore, recordFailure } from "./rate-limit.js";
+} from "./mfa";
+import { checkThrottle, MemoryAttemptStore, recordFailure } from "./rate-limit";
 import { authenticator } from "otplib";
 import { createHash } from "node:crypto";
 

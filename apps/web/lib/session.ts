@@ -8,7 +8,11 @@ import { prisma, type TenantContext } from "@vw/db";
  * the MFA requirement for privileged roles.
  */
 export async function getTenantContext(userId: string, organisationId?: string): Promise<TenantContext> {
-  const memberships = await prisma.membership.findMany({
+  // Explicitly typed rather than relying on Prisma's inference: the app must
+  // typecheck identically whether or not codegen has run on the deploy host.
+  type MembershipRow = { organisationId: string; employerId: string | null; role: string };
+
+  const memberships: MembershipRow[] = await prisma.membership.findMany({
     where: { userId, ...(organisationId ? { organisationId } : {}) },
     select: { organisationId: true, employerId: true, role: true }
   });
@@ -17,19 +21,19 @@ export async function getTenantContext(userId: string, organisationId?: string):
   if (!first) throw new Error("User has no organisation membership");
 
   const orgId = organisationId ?? first.organisationId;
-  const inOrg = memberships.filter((m) => m.organisationId === orgId);
+  const inOrg = memberships.filter((m: MembershipRow) => m.organisationId === orgId);
 
   // A membership with employerId === null grants the whole organisation.
-  const orgWide = inOrg.some((m) => m.employerId === null);
+  const orgWide = inOrg.some((m: MembershipRow) => m.employerId === null);
   const employerIds = orgWide
     ? []
-    : inOrg.map((m) => m.employerId).filter((x): x is string => x !== null);
+    : inOrg.map((m: MembershipRow) => m.employerId).filter((x): x is string => x !== null);
 
   return {
     userId,
     organisationId: orgId,
     employerIds,
-    role: inOrg.find((m) => m.employerId === null)?.role ?? first.role
+    role: inOrg.find((m: MembershipRow) => m.employerId === null)?.role ?? first.role
   };
 }
 

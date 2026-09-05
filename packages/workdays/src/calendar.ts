@@ -1,5 +1,5 @@
 import raw from "./data/bank-holidays.json" with { type: "json" };
-import { type IsoDate, type Nation, WorkdayError } from "./types.js";
+import { type IsoDate, type Nation, WorkdayError } from "./types";
 
 type Entry = { date: string; title: string };
 type Calendar = Record<string, Record<string, Entry[]>>;

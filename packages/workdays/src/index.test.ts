@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addWorkingDays, assertIsoDate, bankHolidaysBetween, isWorkingDay,
   WorkdayError, workingDaysBetween
-} from "./index.js";
+} from "./index";
 
 const EW = "england-and-wales" as const;
 const d = (s: string) => assertIsoDate(s);

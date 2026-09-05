@@ -9,8 +9,64 @@ const NATION_MAP: Record<string, Nation> = {
 
 export const iso = (d: Date) => assertIsoDate(d.toISOString().slice(0, 10));
 
+/**
+ * Explicit view models.
+ *
+ * The pages depend on THESE, not on Prisma's inferred result types. That
+ * keeps the UI typechecking identical whether or not the Prisma client has
+ * been generated — a build must not become type-unsafe just because codegen
+ * ran differently on the deploy host than on a laptop.
+ */
+export interface WorkerRow {
+  id: string;
+  forename: string;
+  surname: string;
+  jobTitle: string;
+  status: "pending" | "active" | "left";
+  annualSalaryPence: number;
+  sponsoredWorker: {
+    cosReference: string;
+    cosSalaryPence: number;
+    cosSocCode: string;
+    permissionExpiresOn: Date;
+  } | null;
+  rtw: {
+    excuse: "none" | "indefinite" | "time_limited";
+    outcome: string;
+    followUpDueOn: Date | null;
+  } | null;
+  salaryDiverges: boolean;
+  openObligations: number;
+  hasBlocking: boolean;
+}
+
+export interface ObligationRow {
+  id: string;
+  ruleId: string;
+  title: string;
+  detail: string;
+  action: string;
+  createdOn: Date;
+  dueOn: Date;
+  dueOnIso: string;
+  workingDaysAllowed: number | null;
+  workingDaysLeft: number | null;
+  rulesVersion: string;
+  trace: Array<{ step: string; detail: string }> | null;
+}
+
+export interface ClosedObligationRow {
+  id: string;
+  title: string;
+  status: string;
+  dueOn: Date;
+  dischargedOn: Date | null;
+  smsReference: string | null;
+  employee: { forename: string; surname: string } | null;
+}
+
 /** Workers in scope, with everything the list needs in one query. */
-export async function listWorkers(ctx: TenantContext) {
+export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
   const employees = await prisma.employee.findMany({
     where: { deletedAt: null, employer: scopedEmployerFilter(ctx) },
     orderBy: [{ status: "asc" }, { surname: "asc" }],
@@ -37,13 +93,19 @@ export async function listWorkers(ctx: TenantContext) {
     }
   });
 
-  return employees.map((e) => {
+  return (employees as unknown as RawWorker[]).map((e): WorkerRow => {
     const rtw = e.rightToWorkChecks[0] ?? null;
     // The divergence that only a system holding BOTH records can see.
     const salaryDiverges =
       e.sponsoredWorker !== null && e.annualSalaryPence !== e.sponsoredWorker.cosSalaryPence;
     return {
-      ...e,
+      id: e.id,
+      forename: e.forename,
+      surname: e.surname,
+      jobTitle: e.jobTitle,
+      status: e.status,
+      annualSalaryPence: e.annualSalaryPence,
+      sponsoredWorker: e.sponsoredWorker,
       rtw,
       salaryDiverges,
       openObligations: e.obligations.length,
@@ -52,8 +114,23 @@ export async function listWorkers(ctx: TenantContext) {
   });
 }
 
+interface RawWorker {
+  id: string; forename: string; surname: string; jobTitle: string;
+  status: "pending" | "active" | "left"; annualSalaryPence: number;
+  sponsoredWorker: WorkerRow["sponsoredWorker"];
+  rightToWorkChecks: NonNullable<WorkerRow["rtw"]>[];
+  obligations: Array<{ id: string; severity: string }>;
+}
+
+interface RawObligation {
+  id: string; ruleId: string; title: string; detail: string; action: string;
+  createdOn: Date; dueOn: Date; workingDaysAllowed: number | null;
+  rulesVersion: string; trace: unknown;
+  employer: { nation: string };
+}
+
 /** Open duties in scope, soonest first, with working days remaining. */
-export async function listOpenObligations(ctx: TenantContext) {
+export async function listOpenObligations(ctx: TenantContext): Promise<ObligationRow[]> {
   const rows = await prisma.obligation.findMany({
     where: { status: { in: ["open", "in_progress"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dueOn: "asc" },
@@ -64,7 +141,7 @@ export async function listOpenObligations(ctx: TenantContext) {
   });
 
   const today = assertIsoDate(new Date().toISOString().slice(0, 10));
-  return rows.map((o) => {
+  return (rows as unknown as RawObligation[]).map((o): ObligationRow => {
     const nation = NATION_MAP[o.employer.nation] ?? "england-and-wales";
     const dueOn = iso(o.dueOn);
     // Working days, not calendar days — the deadline is a working-day one,
@@ -72,15 +149,23 @@ export async function listOpenObligations(ctx: TenantContext) {
     const workingDaysLeft = o.workingDaysAllowed === null
       ? null
       : workingDaysBetween(today, dueOn, nation);
-    return { ...o, dueOnIso: dueOn, workingDaysLeft };
+    return {
+      id: o.id, ruleId: o.ruleId, title: o.title, detail: o.detail, action: o.action,
+      createdOn: o.createdOn, dueOn: o.dueOn, dueOnIso: dueOn,
+      workingDaysAllowed: o.workingDaysAllowed, workingDaysLeft,
+      rulesVersion: o.rulesVersion,
+      trace: Array.isArray(o.trace) ? (o.trace as Array<{ step: string; detail: string }>) : null
+    };
   });
 }
 
-export async function listDischargedObligations(ctx: TenantContext, limit = 25) {
+export async function listDischargedObligations(
+  ctx: TenantContext, limit = 25
+): Promise<ClosedObligationRow[]> {
   return prisma.obligation.findMany({
     where: { status: { in: ["discharged", "waived"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dischargedOn: "desc" },
     take: limit,
     include: { employee: { select: { forename: true, surname: true } } }
-  });
+  }) as unknown as Promise<ClosedObligationRow[]>;
 }

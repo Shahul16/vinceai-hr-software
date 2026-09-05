@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { prisma } from "./index.js";
+import { prisma } from "./index";
 
 /**
  * TENANT SCOPING.

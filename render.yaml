@@ -1,0 +1,129 @@
+# Render Blueprint for Vince Workforce.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> point at this repo.
+#
+# Two things about this file are deliberate and worth not "fixing":
+#
+# 1. `prisma generate` runs BEFORE `next build`. The Prisma client is
+#    generated code, not a published package — without this step the build
+#    fails with "@prisma/client did not initialize yet", which is the single
+#    most common Prisma-on-Render failure.
+#
+# 2. Migrations run in `preDeployCommand`, NOT in the build. A build can run
+#    on a branch, in a preview, or be retried; migrating the production
+#    database from there means a build retry can re-run a migration against
+#    live customer data. preDeployCommand runs once, after a successful
+#    build, against the environment being deployed.
+
+services:
+  - type: web
+    name: vince-workforce
+    runtime: node
+    region: frankfurt          # closest Render region to the UK; all data stays in the EU
+    plan: starter              # preDeployCommand requires a paid instance type — see SETUP note
+    branch: main
+    autoDeploy: false          # payroll and compliance deadlines do not pause for a bad deploy
+
+    buildCommand: |
+      corepack enable
+      pnpm install --frozen-lockfile
+      pnpm --filter @vw/db exec prisma generate
+      pnpm --filter @vw/web build
+
+    preDeployCommand: |
+      pnpm --filter @vw/db exec prisma migrate deploy
+
+    startCommand: pnpm --filter @vw/web start
+
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_VERSION
+        value: 22.11.0
+      - key: NODE_ENV
+        value: production
+
+      # Skips Prisma's postinstall engine download during `pnpm install`;
+      # the explicit `prisma generate` above does the work instead.
+      - key: PRISMA_SKIP_POSTINSTALL_GENERATE
+        value: "1"
+
+      # Everything below is set in the Render dashboard, never committed.
+      - key: APP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false            # external Postgres (Neon/Supabase) — see note below
+      - key: DIRECT_DATABASE_URL
+        sync: false            # non-pooled URL; Prisma migrations need this
+      - key: AUTH_SECRET
+        generateValue: true    # Render generates a strong value on first deploy
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: SELLER_VAT_REGISTERED
+        value: "false"
+      - key: SELLER_VAT_NUMBER
+        sync: false
+      - key: SELLER_LEGAL_NAME
+        value: Vince AI Ltd
+      - key: SELLER_ADDRESS
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: vince-workforce
+      - key: KMS_KEY_ID
+        sync: false
+
+      # Stripe price ids, created by scripts/stripe-bootstrap.ts
+      - key: STRIPE_PRICE_SPONSOR_ESSENTIAL_BASE
+        sync: false
+      - key: STRIPE_PRICE_SPONSOR_ESSENTIAL_METERED
+        sync: false
+      - key: STRIPE_PRICE_SPONSOR_GROWTH_BASE
+        sync: false
+      - key: STRIPE_PRICE_SPONSOR_GROWTH_METERED
+        sync: false
+      - key: STRIPE_PRICE_SPONSOR_SCALE_BASE
+        sync: false
+      - key: STRIPE_PRICE_SPONSOR_SCALE_METERED
+        sync: false
+      - key: STRIPE_PRICE_PEOPLE_CORE_BASE
+        sync: false
+      - key: STRIPE_PRICE_PEOPLE_CORE_METERED
+        sync: false
+      - key: STRIPE_PRICE_PEOPLE_COMPLETE_BASE
+        sync: false
+      - key: STRIPE_PRICE_PEOPLE_COMPLETE_METERED
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_STARTER_BASE
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_STARTER_METERED
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_STANDARD_BASE
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_STANDARD_METERED
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_PRO_BASE
+        sync: false
+      - key: STRIPE_PRICE_PAYROLL_PRO_METERED
+        sync: false
+      - key: STRIPE_PRICE_BUNDLE_BASE
+        sync: false
+      - key: STRIPE_PRICE_BUNDLE_METERED
+        sync: false
+
+# NOTE — the database is deliberately NOT declared here.
+#
+# Render's free Postgres is deleted after 30 days. A compliance product that
+# loses its audit trail is worse than one that never launched, so the database
+# is an external managed Postgres (Neon or Supabase) whose URL you paste into
+# DATABASE_URL. Use the POOLED url for DATABASE_URL and the DIRECT (non-pooled)
+# url for DIRECT_DATABASE_URL — Prisma migrations cannot run through a pooler.

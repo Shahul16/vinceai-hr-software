@@ -1,10 +1,10 @@
 import { prisma } from "@vw/db";
-import { hashPassword, needsRehash, verifyPassword } from "./password.js";
-import { roleRequiresMfa, verifyRecoveryCode, verifyTotp } from "./mfa.js";
+import { hashPassword, needsRehash, verifyPassword } from "./password";
+import { roleRequiresMfa, verifyRecoveryCode, verifyTotp } from "./mfa";
 import {
   accountKey, checkThrottle, clearFailures, ipKey, recordFailure,
   type AttemptStore
-} from "./rate-limit.js";
+} from "./rate-limit";
 
 export type AuthResult =
   | { ok: true; userId: string; mfaSatisfied: boolean }

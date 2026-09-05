@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertIsoDate } from "@vw/workdays";
-import { assessRightToWorkCheck as assessCheck, type RtwInput } from "./right-to-work.js";
+import { assessRightToWorkCheck as assessCheck, type RtwInput } from "./right-to-work";
 
 const d = (s: string) => assertIsoDate(s);
 const ON = d("2026-09-05");

@@ -101,7 +101,7 @@ export async function applyChange(args: {
   const context = await loadEmployeeContext(args.employeeId);
   const obligations = deriveObligations(args.change, context, args.today);
 
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx: typeof prisma) => {
     await args.mutate(tx as unknown as typeof prisma);
     if (obligations.length > 0) {
       await tx.obligation.createMany({

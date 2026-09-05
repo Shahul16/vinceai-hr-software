@@ -1,6 +1,6 @@
 import { type Pence, pence } from "@vw/core";
 import type { IsoDate } from "@vw/workdays";
-import { getPlan, subtotalPence, type MeteredUnit, type Plan, type PlanKey } from "./plans.js";
+import { getPlan, subtotalPence, type MeteredUnit, type Plan, type PlanKey } from "./plans";
 
 /**
  * METERING — where the commercial promise becomes code.

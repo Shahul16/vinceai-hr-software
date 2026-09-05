@@ -30,6 +30,7 @@ export default async function BillingPage({
   }
 
   const { draft, vat, plan, subscription, taxStatus } = preview;
+  const seller = sellerDetails();
   const unitLabel = plan.meteredUnit === "sponsored_worker" ? "sponsored workers" : "employees";
 
   return (
@@ -92,9 +93,9 @@ export default async function BillingPage({
             <p className="text-[12px] text-ink-muted mt-3 border-t border-edge pt-3">{vat.invoiceNote}</p>
           ) : null}
 
-          {!sellerDetails.vatRegistered ? (
+          {!seller.vatRegistered ? (
             <p className="text-[12px] text-ink-muted mt-3 border-t border-edge pt-3">
-              {sellerDetails.legalName} is not currently VAT-registered, so no VAT is charged.
+              {seller.legalName} is not currently VAT-registered, so no VAT is charged.
             </p>
           ) : null}
         </div>
@@ -148,7 +149,7 @@ export default async function BillingPage({
 
       <p className="asat mt-8">
         Tax treatment: {taxStatus.kind.replace(/_/g, " ")} ·{" "}
-        {sellerDetails.vatRegistered ? `VAT number ${sellerDetails.vatNumber}` : "not VAT-registered"}
+        {seller.vatRegistered ? `VAT number ${seller.vatNumber}` : "not VAT-registered"}
       </p>
     </main>
   );

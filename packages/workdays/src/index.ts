@@ -1,8 +1,8 @@
 import {
   addCalendarDays, assertCovered, assertIsoDate, bankHolidayTitle,
   coveredYears, toDate, toIso
-} from "./calendar.js";
-import { type IsoDate, type Nation, WorkdayError } from "./types.js";
+} from "./calendar";
+import { type IsoDate, type Nation, WorkdayError } from "./types";
 
 export { assertIsoDate, bankHolidayTitle, coveredYears, toIso, toDate };
 export { WorkdayError };

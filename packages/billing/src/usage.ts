@@ -1,7 +1,7 @@
 import type { IsoDate } from "@vw/workdays";
-import { calculateUsage, type BillableUnit } from "./metering.js";
-import { getPlan, type PlanKey } from "./plans.js";
-import { stripe } from "./stripe.js";
+import { calculateUsage, type BillableUnit } from "./metering";
+import { getPlan, type PlanKey } from "./plans";
+import { stripe } from "./stripe";
 
 /**
  * Report metered usage to Stripe at the end of each billing period.

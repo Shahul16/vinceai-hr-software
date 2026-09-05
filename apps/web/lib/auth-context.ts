@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { SESSION_COOKIE, resolveSession } from "@vw/auth";
 import { roleRequiresMfa } from "@vw/auth";
 import { prisma, type TenantContext } from "@vw/db";
-import { getTenantContext } from "./session.js";
+import { getTenantContext } from "./session";
 
 /**
  * The single entry point for "who is making this request?".

@@ -29,6 +29,9 @@ importers:
       '@auth/prisma-adapter':
         specifier: ^2.7.2
         version: 2.11.3(@prisma/client@5.22.0(prisma@5.20.0))
+      '@vw/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@vw/billing':
         specifier: workspace:*
         version: link:../../packages/billing

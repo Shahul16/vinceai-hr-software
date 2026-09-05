@@ -5,7 +5,7 @@ import {
   getPlan, planList, reportUsage, type BillableUnit, type PlanKey
 } from "@vw/billing";
 import { assertIsoDate, type IsoDate } from "@vw/workdays";
-import { env, sellerIsVatRegistered } from "./env.js";
+import { env, sellerIsVatRegistered } from "./env";
 
 const iso = (d: Date): IsoDate => assertIsoDate(d.toISOString().slice(0, 10));
 
@@ -70,7 +70,7 @@ export async function previewInvoice(organisationId: string) {
     vatNumberVerified: org.vatNumberVerified
   });
 
-  const vat = calculateVat(draft.netPence, taxStatus, iso(new Date()), sellerIsVatRegistered);
+  const vat = calculateVat(draft.netPence, taxStatus, iso(new Date()), sellerIsVatRegistered());
 
   return { subscription: sub, draft, vat, taxStatus, plan: getPlan(sub.planKey as PlanKey) };
 }
@@ -133,11 +133,13 @@ export async function nextInvoiceNumber(): Promise<string> {
   return `VW-${String(row?.nextval ?? 1000).padStart(6, "0")}`;
 }
 
-export const sellerDetails = {
+/** A function, not a constant: reading env at module scope would defeat the
+ *  lazy loading that keeps `next build` free of production secrets. */
+export const sellerDetails = () => ({
   legalName: env.SELLER_LEGAL_NAME,
   address: env.SELLER_ADDRESS,
   vatNumber: env.SELLER_VAT_NUMBER ?? null,
-  vatRegistered: sellerIsVatRegistered
-};
+  vatRegistered: sellerIsVatRegistered()
+});
 
 export const zero = pence(0) as Pence;

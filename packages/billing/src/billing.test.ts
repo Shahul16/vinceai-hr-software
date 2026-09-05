@@ -6,7 +6,7 @@ import {
   currentStep, accessLevel, getPlan, isStructurallyValidUkVatNumber,
   missingInvoiceFields, planList, recommendPlan, subtotalPence,
   type BillableUnit
-} from "./index.js";
+} from "./index";
 
 const d = (s: string) => assertIsoDate(s);
 const ON = "2026-09-04";
