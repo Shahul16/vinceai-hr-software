@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir ."
+    "test": "vitest run --root ../.."
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.2",

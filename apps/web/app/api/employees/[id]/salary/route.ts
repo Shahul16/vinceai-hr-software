@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { poundsToPence } from "@vw/core";
+import { poundsToPence, pence } from "@vw/core";
 import { assertEmployeeInScope, prisma } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
@@ -45,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   await assertEmployeeInScope(ctx, id);   // throws NotFoundError -> 404, never 403
 
   const employee = await prisma.employee.findUniqueOrThrow({ where: { id } });
-  const fromPence = employee.annualSalaryPence;
+  const fromPence = pence(employee.annualSalaryPence);
   const toPence = poundsToPence(parsed.data.newAnnualSalaryPounds);
   const on = assertIsoDate(parsed.data.effectiveDate);
 

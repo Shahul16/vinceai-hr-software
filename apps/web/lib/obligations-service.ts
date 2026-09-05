@@ -1,5 +1,5 @@
 import type { EmployeeContext, EmployeeId, EmployerId, Pence } from "@vw/core";
-import { prisma, recordAudit, type TenantContext } from "@vw/db";
+import { prisma, recordAudit, type Prisma, type TenantContext } from "@vw/db";
 import { deriveObligations, deriveStandingObligations, type DomainChange, type Obligation } from "@vw/obligations";
 import { assertIsoDate, type IsoDate, type Nation } from "@vw/workdays";
 
@@ -94,15 +94,15 @@ export async function applyChange(args: {
   employeeId: string;
   change: DomainChange;
   today: IsoDate;
-  mutate: (tx: typeof prisma) => Promise<void>;
+  mutate: (tx: Prisma.TransactionClient) => Promise<void>;
   triggeredByEntityType?: string;
   triggeredByEntityId?: string;
 }): Promise<Obligation[]> {
   const context = await loadEmployeeContext(args.employeeId);
   const obligations = deriveObligations(args.change, context, args.today);
 
-  await prisma.$transaction(async (tx: typeof prisma) => {
-    await args.mutate(tx as unknown as typeof prisma);
+  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    await args.mutate(tx);
     if (obligations.length > 0) {
       await tx.obligation.createMany({
         data: obligations.map((o) => ({

@@ -11,7 +11,9 @@
 //     is kept 2 years past employment, Appendix D records 1 year+, payroll
 //     3-6 years. Getting this wrong is itself a data protection breach.
 
-generator client { provider = "prisma-client-js" }
+generator client {
+  provider = "prisma-client-js"
+}
 
 datasource db {
   provider  = "postgresql"
@@ -21,7 +23,10 @@ datasource db {
 
 // ─── Tenancy & identity ──────────────────────────────────────────────────
 
-enum OrgType { employer bureau }
+enum OrgType {
+  employer
+  bureau
+}
 
 model Organisation {
   id                String   @id @default(cuid())
@@ -93,7 +98,14 @@ model Session {
   @@index([expiresAt])
 }
 
-enum Role { owner admin payroll_operator approver read_only employee }
+enum Role {
+  owner
+  admin
+  payroll_operator
+  approver
+  read_only
+  employee
+}
 
 model Membership {
   id             String       @id @default(cuid())
@@ -111,7 +123,11 @@ model Membership {
   @@index([organisationId])
 }
 
-enum Nation { england_and_wales scotland northern_ireland }
+enum Nation {
+  england_and_wales
+  scotland
+  northern_ireland
+}
 
 model Employer {
   id             String   @id @default(cuid())
@@ -141,8 +157,20 @@ model Employer {
 
 // ─── The shared employee record ──────────────────────────────────────────
 
-enum EmploymentStatus { pending active left }
-enum ContractType { permanent fixed_term casual zero_hours agency apprentice }
+enum EmploymentStatus {
+  pending
+  active
+  left
+}
+
+enum ContractType {
+  permanent
+  fixed_term
+  casual
+  zero_hours
+  agency
+  apprentice
+}
 
 model Employee {
   id         String   @id @default(cuid())
@@ -195,7 +223,10 @@ model Employee {
 
 // ─── Sponsor facet ───────────────────────────────────────────────────────
 
-enum SponsorRating { A B }
+enum SponsorRating {
+  A
+  B
+}
 
 model SponsorLicence {
   id            String   @id @default(cuid())
@@ -217,7 +248,12 @@ model SponsorLicence {
   @@index([employerId])
 }
 
-enum KeyPersonnelRole { authorising_officer key_contact level1_user level2_user }
+enum KeyPersonnelRole {
+  authorising_officer
+  key_contact
+  level1_user
+  level2_user
+}
 
 model KeyPersonnel {
   id               String   @id @default(cuid())
@@ -232,7 +268,14 @@ model KeyPersonnel {
   @@index([sponsorLicenceId])
 }
 
-enum SponsorRoute { skilled_worker health_and_care global_business_mobility temporary_worker scale_up other }
+enum SponsorRoute {
+  skilled_worker
+  health_and_care
+  global_business_mobility
+  temporary_worker
+  scale_up
+  other
+}
 
 model SponsoredWorker {
   id               String @id @default(cuid())
@@ -261,8 +304,17 @@ model SponsoredWorker {
   @@index([sponsorLicenceId])
 }
 
-enum RtwMethod { manual_document online_share_code idsp_digital }
-enum StatutoryExcuse { none indefinite time_limited }
+enum RtwMethod {
+  manual_document
+  online_share_code
+  idsp_digital
+}
+
+enum StatutoryExcuse {
+  none
+  indefinite
+  time_limited
+}
 
 // APPEND-ONLY. A correction is a new row referencing the old one.
 model RightToWorkCheck {
@@ -309,9 +361,17 @@ model ImmigrationDocument {
 // ─── HR ──────────────────────────────────────────────────────────────────
 
 enum AbsenceType {
-  sickness maternity paternity adoption shared_parental
-  parental_bereavement unpaid_parental compassionate jury_service
-  unauthorised other
+  sickness
+  maternity
+  paternity
+  adoption
+  shared_parental
+  parental_bereavement
+  unpaid_parental
+  compassionate
+  jury_service
+  unauthorised
+  other
 }
 
 model Absence {
@@ -333,8 +393,19 @@ model Absence {
 
 // ─── Obligations ─────────────────────────────────────────────────────────
 
-enum ObligationStatus { open in_progress discharged waived }
-enum ObligationSeverity { blocking critical warning informational }
+enum ObligationStatus {
+  open
+  in_progress
+  discharged
+  waived
+}
+
+enum ObligationSeverity {
+  blocking
+  critical
+  warning
+  informational
+}
 
 model Obligation {
   id          String   @id @default(cuid())
@@ -376,9 +447,27 @@ model Obligation {
 
 // ─── Billing ─────────────────────────────────────────────────────────────
 
-enum SubscriptionStatus { trialing active past_due unpaid canceled incomplete paused }
-enum PaymentMethodKind { card bacs_debit invoice }
-enum AccessLevel { full read_only suspended }
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  unpaid
+  canceled
+  incomplete
+  paused
+}
+
+enum PaymentMethodKind {
+  card
+  bacs_debit
+  invoice
+}
+
+enum AccessLevel {
+  full
+  read_only
+  suspended
+}
 
 model Subscription {
   id                   String   @id @default(cuid())

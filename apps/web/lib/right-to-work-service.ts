@@ -1,4 +1,4 @@
-import { prisma, recordAudit, type TenantContext } from "@vw/db";
+import { prisma, recordAudit, type Prisma, type TenantContext } from "@vw/db";
 import { assessRightToWorkCheck, type RtwAssessment, type RtwInput } from "@vw/obligations";
 import { assertIsoDate } from "@vw/workdays";
 
@@ -43,7 +43,7 @@ export async function recordRightToWorkCheck(args: {
     today
   );
 
-  const created = await prisma.$transaction(async (tx: typeof prisma) => {
+  const created = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const row = await tx.rightToWorkCheck.create({
       data: {
         employeeId: args.employeeId,
