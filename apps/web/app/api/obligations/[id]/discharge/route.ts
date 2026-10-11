@@ -63,8 +63,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const nation = NATION_MAP[obligation.employer.nation] ?? "england-and-wales";
   const workingDaysLate = -Math.min(0, workingDaysBetween(today, dueOn, nation));
 
-  const updated = await prisma.obligation.update({
-    where: { id },
+  const updated = await prisma.obligation.updateMany({
+    where: { id, status: { in: ["open", "in_progress"] }, employer: scopedEmployerFilter(auth.ctx) },
     data: parsed.data.smsReference
       ? {
           status: "discharged",
@@ -79,6 +79,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           dischargedByUserId: auth.ctx.userId
         }
   });
+  if (updated.count !== 1) {
+    return NextResponse.json(
+      { title: "Already closed", status: 409, detail: "This duty was closed by another request." },
+      { status: 409 }
+    );
+  }
+  const closed = await prisma.obligation.findUniqueOrThrow({ where: { id } });
 
   await recordAudit({
     ctx: auth.ctx,
@@ -88,7 +95,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     entityId: id,
     before: { status: obligation.status },
     after: {
-      status: updated.status,
+      status: closed.status,
       smsReference: parsed.data.smsReference ?? null,
       waivedReason: parsed.data.waivedReason ?? null,
       workingDaysLate
@@ -96,8 +103,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
 
   return NextResponse.json({
-    id: updated.id,
-    status: updated.status,
+    id: closed.id,
+    status: closed.status,
     workingDaysLate,
     // Recorded honestly rather than hidden. If a duty was reported late, the
     // customer needs to know before an audit tells them.

@@ -1,29 +1,26 @@
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
+import { pageContext } from "@/lib/page-auth";
+import { listOpenObligations, listWorkers } from "@/lib/queries";
 
-const stats = [
-  { label: "Employees", value: "1", accent: "info" },
-  { label: "Sponsored employees", value: "1", accent: "warn" },
-  { label: "Passport expiry", value: "0", accent: "critical" },
-  { label: "Visa expiry", value: "0", accent: "info" },
-  { label: "COS expiry", value: "1", accent: "warn" },
-  { label: "RTW expiry", value: "0", accent: "critical" }
-] as const;
+export const dynamic = "force-dynamic";
 
-const recentTasks = [
-  { title: "RTW follow-up", due: "Due today", state: "critical" as const },
-  { title: "Visa renewal", due: "3 days", state: "warn" as const },
-  { title: "CoS review", due: "On track", state: "ok" as const }
-];
-
-const leaveRows = [
-  { employee: "CHANDRAKUMAR KONDAPPA NAIKER", type: "Annual leave", days: "7", date: "01 Oct 2026" },
-  { employee: "CHANDRAKUMAR KONDAPPA NAIKER", type: "Sick leave", days: "2", date: "12 Oct 2026" }
-];
-
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const { ctx, organisationName } = await pageContext();
+  const [workers, obligations] = await Promise.all([listWorkers(ctx), listOpenObligations(ctx)]);
+  const sponsored = workers.filter((worker) => worker.sponsoredWorker).length;
+  const rtwDue = workers.filter((worker) => worker.rtw?.followUpDueOn).length;
+  const cosDue = workers.filter((worker) => worker.sponsoredWorker).filter((worker) => worker.sponsoredWorker!.permissionExpiresOn <= new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)).length;
+  const stats = [
+    { label: "Employees", value: workers.filter((worker) => worker.status === "active").length, state: "ok" as const, status: "Total active" },
+    { label: "Sponsored employees", value: sponsored, state: "info" as const, status: "Total sponsored" },
+    { label: "Passport / document expiry", value: 0, state: "critical" as const, status: "Tracked in employee records" },
+    { label: "Visa expiry", value: cosDue, state: "warn" as const, status: "Within 1 year" },
+    { label: "Open duties", value: obligations.length, state: obligations.length ? "warn" as const : "ok" as const, status: obligations.length ? "Requires review" : "Nothing outstanding" },
+    { label: "RTW follow-ups", value: rtwDue, state: rtwDue ? "critical" as const : "ok" as const, status: rtwDue ? "Follow-up required" : "No follow-ups" }
+  ];
   return (
-    <Shell organisationName="VinceAI Workforce" current="/dashboard">
+    <Shell organisationName={organisationName} current="/dashboard">
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.05em]">Dashboard</h1>
@@ -46,12 +43,7 @@ export default function DashboardPage() {
             </div>
             <div className="mt-4 text-[32px] font-bold tracking-[-0.06em]">{stat.value}</div>
             <div className="mt-2">
-              {stat.label === "Employees" ? <StatePill state="ok">Total active</StatePill> : null}
-              {stat.label === "Sponsored employees" ? <StatePill state="info">Total sponsored</StatePill> : null}
-              {stat.label === "Passport expiry" ? <StatePill state="critical">1 year & below</StatePill> : null}
-              {stat.label === "Visa expiry" ? <StatePill state="warn">1 year & below</StatePill> : null}
-              {stat.label === "COS expiry" ? <StatePill state="warn">1 year & below</StatePill> : null}
-              {stat.label === "RTW expiry" ? <StatePill state="critical">1 year & below</StatePill> : null}
+              <StatePill state={stat.state}>{stat.status}</StatePill>
             </div>
           </div>
         ))}
@@ -64,15 +56,18 @@ export default function DashboardPage() {
             <StatePill state="info">Live</StatePill>
           </div>
           <div className="space-y-3">
-            {recentTasks.map((task) => (
+            {obligations.slice(0, 4).map((task) => (
               <div key={task.title} className="flex items-center justify-between rounded-md border border-edge bg-surface-sunk p-3">
                 <div>
                   <p className="font-medium">{task.title}</p>
-                  <p className="text-[12px] text-ink-muted">Automated reminder</p>
+                  <p className="text-[12px] text-ink-muted">{task.detail}</p>
                 </div>
-                <StatePill state={task.state}>{task.due}</StatePill>
+                <StatePill state={task.workingDaysLeft !== null && task.workingDaysLeft < 0 ? "critical" : "warn"}>
+                  {task.workingDaysLeft === null ? "Scheduled" : `${task.workingDaysLeft} working days`}
+                </StatePill>
               </div>
             ))}
+            {obligations.length === 0 ? <p className="p-6 text-center text-[13px] text-ink-muted">No open compliance duties.</p> : null}
           </div>
         </div>
 
@@ -82,16 +77,8 @@ export default function DashboardPage() {
             <StatePill state="ok">This month</StatePill>
           </div>
           <div className="space-y-3">
-            {leaveRows.map((row) => (
-              <div key={`${row.employee}-${row.date}`} className="rounded-md border border-edge bg-surface-sunk p-3">
-                <p className="font-medium text-[12.5px]">{row.employee}</p>
-                <div className="mt-2 flex items-center justify-between text-[12px] text-ink-muted">
-                  <span>{row.type}</span>
-                  <span>{row.days} days</span>
-                </div>
-                <p className="mt-2 font-mono text-[11px] text-ink-muted">{row.date}</p>
-              </div>
-            ))}
+            <p className="text-[13px] text-ink-muted">Leave requests will appear here once leave tracking is enabled for this organisation.</p>
+            <a className="btn mt-2" href="/leave">Open leave management</a>
           </div>
         </div>
       </div>

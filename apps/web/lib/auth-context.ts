@@ -97,6 +97,19 @@ export function assertCanWrite(ctx: TenantContext): NextResponse | null {
   );
 }
 
+export function assertCanManageBilling(ctx: TenantContext): NextResponse | null {
+  if (["owner", "admin"].includes(ctx.role)) return null;
+  return NextResponse.json(
+    {
+      type: "https://api.vinceworkforce.co.uk/errors/billing-forbidden",
+      title: "Billing access required",
+      status: 403,
+      detail: "Only organisation owners and administrators can manage billing."
+    },
+    { status: 403 }
+  );
+}
+
 export async function organisationOf(ctx: TenantContext) {
   return prisma.organisation.findUnique({ where: { id: ctx.organisationId } });
 }

@@ -1,6 +1,9 @@
 import { formatMoney, type Pence } from "@vw/core";
 import { previewInvoice, sellerDetails } from "@/lib/billing-service";
 import { StatePill } from "@/components/StatePill";
+import { currentContext, organisationOf } from "@/lib/auth-context";
+import { redirect } from "next/navigation";
+import { assertCanManageBilling } from "@/lib/auth-context";
 
 export const metadata = { title: "Billing — Vince Workforce" };
 export const dynamic = "force-dynamic";
@@ -15,15 +18,20 @@ export const dynamic = "force-dynamic";
  */
 export default async function BillingPage({
   searchParams
-}: { searchParams: Promise<{ org?: string }> }) {
-  const { org } = await searchParams;
-  const organisationId = org ?? "";
-  const preview = organisationId ? await previewInvoice(organisationId) : null;
+}: { searchParams: Promise<{ checkout?: string }> }) {
+  const auth = await currentContext();
+  if (!auth.ok) redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
+  const denied = assertCanManageBilling(auth.ctx);
+  if (denied) redirect("/dashboard");
+  const organisationId = auth.ctx.organisationId;
+  const preview = await previewInvoice(organisationId);
+  const organisation = await organisationOf(auth.ctx);
 
   if (!preview) {
     return (
       <main className="max-w-content mx-auto px-6 py-12">
         <h1 className="text-xl font-semibold mb-2">Billing</h1>
+        <p className="text-ink-muted text-[13px] mb-2">{organisation?.name ?? "Organisation"}</p>
         <p className="text-ink-muted text-[13px]">No active subscription. <a className="underline" href="/pricing">See pricing</a>.</p>
       </main>
     );

@@ -44,6 +44,18 @@ export async function recordRightToWorkCheck(args: {
   );
 
   const created = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    if (args.supersedesId) {
+      const previous = await tx.rightToWorkCheck.findFirst({
+        where: {
+          id: args.supersedesId,
+          employeeId: args.employeeId,
+          supersededById: null,
+          employee: { employer: { organisationId: args.ctx.organisationId } }
+        },
+        select: { id: true }
+      });
+      if (!previous) throw new Error("Superseded right-to-work check is not in scope or is already superseded");
+    }
     const row = await tx.rightToWorkCheck.create({
       data: {
         employeeId: args.employeeId,

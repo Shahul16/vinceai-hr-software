@@ -22,6 +22,7 @@ export async function getTenantContext(userId: string, organisationId?: string):
 
   const orgId = organisationId ?? first.organisationId;
   const inOrg = memberships.filter((m: MembershipRow) => m.organisationId === orgId);
+  if (inOrg.length === 0) throw new Error("User has no membership in this organisation");
 
   // A membership with employerId === null grants the whole organisation.
   const orgWide = inOrg.some((m: MembershipRow) => m.employerId === null);
@@ -33,7 +34,7 @@ export async function getTenantContext(userId: string, organisationId?: string):
     userId,
     organisationId: orgId,
     employerIds,
-    role: inOrg.find((m: MembershipRow) => m.employerId === null)?.role ?? first.role
+    role: inOrg.find((m: MembershipRow) => m.employerId === null)?.role ?? inOrg[0]!.role
   };
 }
 

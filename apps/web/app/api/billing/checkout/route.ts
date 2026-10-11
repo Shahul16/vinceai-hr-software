@@ -3,13 +3,13 @@ import { z } from "zod";
 import { prisma } from "@vw/db";
 import { createCheckoutSession, getPlan, planList } from "@vw/billing";
 import { env } from "@/lib/env";
-import { authProblem, currentContext } from "@/lib/auth-context";
+import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
 
 const body = z.object({
   planKey: z.enum(planList().map((p) => p.key) as [string, ...string[]]),
-  organisationId: z.string().min(1)
+  organisationId: z.string().min(1).optional()
 });
 
 export async function POST(req: Request) {
@@ -23,9 +23,14 @@ export async function POST(req: Request) {
 
   // Billing changes money, so this route requires a satisfied second factor —
   // currentContext() enforces that for every privileged role.
-  const auth = await currentContext(parsed.data.organisationId);
+  const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);
   const ctx = auth.ctx;
+  const denied = assertCanManageBilling(ctx);
+  if (denied) return denied;
+  if (parsed.data.organisationId && parsed.data.organisationId !== ctx.organisationId) {
+    return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+  }
   const org = await prisma.organisation.findFirst({ where: { id: ctx.organisationId } });
   // Out of scope returns 404, never 403 — 403 would confirm the org exists.
   if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 });
