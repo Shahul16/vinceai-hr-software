@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vince Workforce",
+  title: "VinceAI Workforce",
   description: "UK workforce compliance — one employee record, three regulators."
 };
 

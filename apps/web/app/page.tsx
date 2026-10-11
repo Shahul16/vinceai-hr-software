@@ -1,4 +1,9 @@
-const navItems = ["About", "Features", "Pricing", "Blog", "FAQ"];
+const navItems = [
+  { label: "About", href: "#about" },
+  { label: "Features", href: "#features" },
+  { label: "Pricing", href: "#pricing" },
+  { label: "FAQ", href: "#faq" }
+];
 
 const featureCards = [
   {
@@ -121,8 +126,8 @@ export default function HomePage() {
 
             <div className="hidden items-center gap-8 text-sm text-slate-200 md:flex">
               {navItems.map((item) => (
-                <a key={item} href={`#${item.toLowerCase()}`} className="transition hover:text-white">
-                  {item}
+                <a key={item.label} href={item.href} className="transition hover:text-white">
+                  {item.label}
                 </a>
               ))}
             </div>
