@@ -19,7 +19,7 @@ const pass = (msg) => console.log(`  ✓ ${msg}`);
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry === ".next" || entry === "dist") continue;
+    if (entry === "node_modules" || entry === ".next" || entry === ".next-dev" || entry === "dist") continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
     else if (/\.(ts|tsx)$/.test(full)) out.push(full);

@@ -1,5 +1,11 @@
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+
 /** @type {import('next').NextConfig} */
-export default {
+export default (phase) => ({
+  // Keep `next dev` isolated from a concurrent production build. Sharing
+  // `.next` lets one process delete chunks that the other process is serving.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
+
   reactStrictMode: true,
 
   // Workspace packages ship TypeScript source, so Next compiles them.
@@ -45,4 +51,4 @@ export default {
       ]
     }];
   }
-};
+});
