@@ -2,9 +2,15 @@ import Link from "next/link";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", group: "Overview" },
-  { href: "/workers", label: "Workers", group: "Vince Sponsor" },
+  { href: "/employees", label: "Employees", group: "Vince People" },
+  { href: "/workers", label: "Sponsor workers", group: "Vince Sponsor" },
   { href: "/duties", label: "Reporting duties", group: "Vince Sponsor" },
-  { href: "/settings/billing", label: "Billing", group: "Settings" }
+  { href: "/timesheets", label: "Timesheets", group: "Workforce operations" },
+  { href: "/payslips", label: "Payslips", group: "Workforce operations" },
+  { href: "/leave", label: "Leave", group: "Workforce operations" },
+  { href: "/announcements", label: "Announcements", group: "Workforce operations" },
+  { href: "/subscription", label: "Subscription", group: "Settings" },
+  { href: "/settings", label: "Settings", group: "Settings" }
 ];
 
 export function Shell({
@@ -23,7 +29,7 @@ export function Shell({
         <nav className="bg-surface-sunk border-r border-edge py-4" aria-label="Main">
           <div className="flex items-center gap-2 px-4 pb-4 mb-2 border-b border-edge">
             <div className="w-6 h-6 rounded-sm bg-grad-ink" aria-hidden="true" />
-            <b className="text-[13px] font-semibold tracking-tight">Vince Workforce</b>
+            <b className="text-[13px] font-semibold tracking-tight">VinceAI Workforce</b>
           </div>
           {groups.map((g) => (
             <div key={g}>
