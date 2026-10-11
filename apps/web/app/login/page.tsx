@@ -4,8 +4,8 @@ export const metadata = { title: "Sign in — VinceAI" };
 
 export default async function LoginPage({
   searchParams
-}: { searchParams: Promise<{ mfa?: string }> }) {
-  const { mfa } = await searchParams;
+}: { searchParams: Promise<{ mfa?: string; registered?: string }> }) {
+  const { mfa, registered } = await searchParams;
 
   return (
     <main className="min-h-screen bg-[#f4f5f7] text-slate-900">
@@ -26,6 +26,7 @@ export default async function LoginPage({
               <div className="mb-6">
                 <h1 className="text-3xl font-black tracking-[-0.06em] text-slate-900">Welcome back</h1>
                 <p className="mt-2 text-sm text-slate-500">Sign in and stay compliant.</p>
+                {registered === "1" ? <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">Your workspace is ready. Sign in to continue.</p> : null}
               </div>
 
               <LoginForm mfaHint={mfa === "1"} />
