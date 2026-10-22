@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandMark } from "./BrandMark";
 import { SiteFooter } from "./SiteFooter";
+import { isDemoDeployment } from "@/lib/env";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", group: "Overview" },
@@ -24,7 +25,7 @@ export function Shell({
   current: string;
 }) {
   const groups = [...new Set(NAV.map((n) => n.group))];
-  const demoMode = !process.env["DATABASE_URL"];
+  const demoMode = isDemoDeployment();
 
   return (
     <div className="min-h-screen bg-surface-alt">

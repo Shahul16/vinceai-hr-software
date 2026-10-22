@@ -110,13 +110,17 @@ export const env: Env = new Proxy({} as Env, {
 
 export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED === "true";
 
+export const isDemoDeployment = (): boolean =>
+  !process.env["DATABASE_URL"] &&
+  (process.env["NODE_ENV"] !== "production" || process.env["VERCEL_ENV"] === "preview");
+
 /**
  * Called once at server startup. Validates the REAL environment and applies
  * the cross-field rules that a schema alone cannot express.
  */
 export function assertEnv(): void {
   if (isBuildPhase()) return;
-  if (!process.env["DATABASE_URL"]) return;
+  if (isDemoDeployment()) return;
   cached = null;               // never trust a build-phase value at runtime
   const e = load();
 

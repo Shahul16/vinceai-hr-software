@@ -3,6 +3,7 @@ import { planList, type PlanKey } from "@vw/billing";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
+import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Create your account — VinceAI" };
 
@@ -20,7 +21,7 @@ export default async function SignupPage({
             <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_45px_rgba(15,23,42,0.06)] sm:p-8">
               <h1 className="text-3xl font-black tracking-[-0.06em]">Create your workspace</h1>
               <p className="mt-2 text-sm text-slate-500">Start managing your people and compliance in one place.</p>
-              {!process.env["DATABASE_URL"] ? (
+              {isDemoDeployment() ? (
                 <div className="mt-6 rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
                   <p className="font-semibold">Public demo workspace</p>
                   <p className="mt-1">Account creation is disabled in this preview. Explore the read-only sample workspace instead.</p>

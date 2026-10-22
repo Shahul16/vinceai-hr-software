@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@vw/db";
+import { isDemoDeployment } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
  * Kept cheap (`SELECT 1`) so it can be polled frequently.
  */
 export async function GET() {
-  if (!process.env["DATABASE_URL"]) {
+  if (isDemoDeployment()) {
     return NextResponse.json(
       { status: "ok", mode: "public-demo", database: "not-configured" },
       { status: 200, headers: { "cache-control": "no-store" } }

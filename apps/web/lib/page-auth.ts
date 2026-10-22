@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { currentContext, organisationOf } from "@/lib/auth-context";
+import { isDemoDeployment } from "@/lib/env";
 
 export async function pageContext() {
-  if (!process.env["DATABASE_URL"]) {
+  if (isDemoDeployment()) {
     return {
       ctx: {
         userId: "demo-user",

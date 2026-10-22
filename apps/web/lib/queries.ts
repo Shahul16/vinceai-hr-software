@@ -1,5 +1,6 @@
 import { prisma, scopedEmployerFilter, type TenantContext } from "@vw/db";
 import { assertIsoDate, workingDaysBetween, type Nation } from "@vw/workdays";
+import { isDemoDeployment } from "@/lib/env";
 
 const NATION_MAP: Record<string, Nation> = {
   england_and_wales: "england-and-wales",
@@ -105,7 +106,7 @@ export interface ClosedObligationRow {
 
 /** Workers in scope, with everything the list needs in one query. */
 export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
-  if (!process.env["DATABASE_URL"]) return [demoWorker];
+  if (isDemoDeployment()) return [demoWorker];
   const employees = await prisma.employee.findMany({
     where: { deletedAt: null, employer: scopedEmployerFilter(ctx) },
     orderBy: [{ status: "asc" }, { surname: "asc" }],
@@ -170,7 +171,7 @@ interface RawObligation {
 
 /** Open duties in scope, soonest first, with working days remaining. */
 export async function listOpenObligations(ctx: TenantContext): Promise<ObligationRow[]> {
-  if (!process.env["DATABASE_URL"]) return [demoObligation];
+  if (isDemoDeployment()) return [demoObligation];
   const rows = await prisma.obligation.findMany({
     where: { status: { in: ["open", "in_progress"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dueOn: "asc" },
@@ -202,7 +203,7 @@ export async function listOpenObligations(ctx: TenantContext): Promise<Obligatio
 export async function listDischargedObligations(
   ctx: TenantContext, limit = 25
 ): Promise<ClosedObligationRow[]> {
-  if (!process.env["DATABASE_URL"]) return [];
+  if (isDemoDeployment()) return [];
   return prisma.obligation.findMany({
     where: { status: { in: ["discharged", "waived"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dischargedOn: "desc" },

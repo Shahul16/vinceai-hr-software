@@ -1,6 +1,7 @@
 import { LoginForm } from "@/components/LoginForm";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
+import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Sign in — VinceAI" };
 
@@ -24,7 +25,7 @@ export default async function LoginPage({
                 {reset === "1" ? <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">Your password was updated. Sign in to continue.</p> : null}
               </div>
 
-              {!process.env["DATABASE_URL"] ? (
+              {isDemoDeployment() ? (
                 <div className="rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
                   <p className="font-semibold">Public demo workspace</p>
                   <p className="mt-1">Sign-in is disabled in this preview. No account or real records are connected.</p>

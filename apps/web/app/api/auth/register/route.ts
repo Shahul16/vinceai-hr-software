@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword, validatePassword } from "@vw/auth";
 import { prisma, type Prisma } from "@vw/db";
+import { isDemoDeployment } from "@/lib/env";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ const body = z.object({
 });
 
 export async function POST(request: Request) {
-  if (!process.env["DATABASE_URL"]) {
+  if (isDemoDeployment()) {
     return NextResponse.json(
       { title: "Demo mode", status: 503, detail: "Account creation is unavailable in the public demo. Open the demo workspace instead." },
       { status: 503, headers: { "cache-control": "no-store" } }
