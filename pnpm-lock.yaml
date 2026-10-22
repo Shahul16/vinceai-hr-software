@@ -29,6 +29,15 @@ importers:
       '@auth/prisma-adapter':
         specifier: ^2.7.2
         version: 2.11.3(@prisma/client@5.22.0(prisma@5.20.0))
+      '@types/node':
+        specifier: ^22.7.5
+        version: 22.20.1
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.2.7(@types/react@19.2.18)
       '@vw/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -56,6 +65,12 @@ importers:
       autoprefixer:
         specifier: ^10.4.20
         version: 10.5.5(postcss@8.5.28)
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.5(jiti@1.21.7)
+      eslint-config-next:
+        specifier: ^15.0.1
+        version: 15.5.25(eslint@9.39.5(jiti@1.21.7))(typescript@5.9.3)
       next:
         specifier: ^15.0.1
         version: 15.5.25(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -83,22 +98,12 @@ importers:
       tailwindcss:
         specifier: ^3.4.14
         version: 3.4.19(tsx@4.23.13)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
       zod:
         specifier: ^3.23.8
         version: 3.25.76
-    devDependencies:
-      '@types/react':
-        specifier: ^19.0.0
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: ^19.0.0
-        version: 19.2.7(@types/react@19.2.18)
-      eslint:
-        specifier: ^9.13.0
-        version: 9.39.5(jiti@1.21.7)
-      eslint-config-next:
-        specifier: ^15.0.1
-        version: 15.5.25(eslint@9.39.5(jiti@1.21.7))(typescript@5.9.3)
 
   packages/auth:
     dependencies:
