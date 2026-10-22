@@ -9,6 +9,44 @@ const NATION_MAP: Record<string, Nation> = {
 
 export const iso = (d: Date) => assertIsoDate(d.toISOString().slice(0, 10));
 
+const demoWorker: WorkerRow = {
+  id: "demo-worker-amira",
+  forename: "Amira",
+  surname: "Khan",
+  jobTitle: "Operations Manager",
+  status: "active",
+  annualSalaryPence: 4200000,
+  sponsoredWorker: {
+    cosReference: "DEMO-COS-001",
+    cosSalaryPence: 4200000,
+    cosSocCode: "3543",
+    permissionExpiresOn: new Date("2027-09-30T00:00:00.000Z")
+  },
+  rtw: {
+    excuse: "time_limited",
+    outcome: "confirmed",
+    followUpDueOn: new Date("2027-03-31T00:00:00.000Z")
+  },
+  salaryDiverges: false,
+  openObligations: 1,
+  hasBlocking: false
+};
+
+const demoObligation: ObligationRow = {
+  id: "demo-duty-001",
+  ruleId: "demo-record-review",
+  title: "Review sponsored worker record",
+  detail: "Demo task generated from the sample employee record.",
+  action: "Review the record and keep evidence attached.",
+  createdOn: new Date("2026-10-01T00:00:00.000Z"),
+  dueOn: new Date("2026-10-30T00:00:00.000Z"),
+  dueOnIso: "2026-10-30",
+  workingDaysAllowed: 10,
+  workingDaysLeft: 6,
+  rulesVersion: "demo",
+  trace: [{ step: "Demo", detail: "This is sample data for the public preview." }]
+};
+
 /**
  * Explicit view models.
  *
@@ -67,6 +105,7 @@ export interface ClosedObligationRow {
 
 /** Workers in scope, with everything the list needs in one query. */
 export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
+  if (!process.env["DATABASE_URL"]) return [demoWorker];
   const employees = await prisma.employee.findMany({
     where: { deletedAt: null, employer: scopedEmployerFilter(ctx) },
     orderBy: [{ status: "asc" }, { surname: "asc" }],
@@ -131,6 +170,7 @@ interface RawObligation {
 
 /** Open duties in scope, soonest first, with working days remaining. */
 export async function listOpenObligations(ctx: TenantContext): Promise<ObligationRow[]> {
+  if (!process.env["DATABASE_URL"]) return [demoObligation];
   const rows = await prisma.obligation.findMany({
     where: { status: { in: ["open", "in_progress"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dueOn: "asc" },
@@ -162,6 +202,7 @@ export async function listOpenObligations(ctx: TenantContext): Promise<Obligatio
 export async function listDischargedObligations(
   ctx: TenantContext, limit = 25
 ): Promise<ClosedObligationRow[]> {
+  if (!process.env["DATABASE_URL"]) return [];
   return prisma.obligation.findMany({
     where: { status: { in: ["discharged", "waived"] }, employer: scopedEmployerFilter(ctx) },
     orderBy: { dischargedOn: "desc" },

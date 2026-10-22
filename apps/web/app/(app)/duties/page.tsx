@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { currentContext, organisationOf } from "@/lib/auth-context";
+import { pageContext } from "@/lib/page-auth";
 import { listDischargedObligations, listOpenObligations } from "@/lib/queries";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
@@ -9,17 +8,14 @@ export const metadata = { title: "Reporting duties — Vince Workforce" };
 export const dynamic = "force-dynamic";
 
 export default async function DutiesPage() {
-  const auth = await currentContext();
-  if (!auth.ok) redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
-
-  const [org, open, done] = await Promise.all([
-    organisationOf(auth.ctx),
-    listOpenObligations(auth.ctx),
-    listDischargedObligations(auth.ctx)
+  const { ctx, organisationName } = await pageContext();
+  const [open, done] = await Promise.all([
+    listOpenObligations(ctx),
+    listDischargedObligations(ctx)
   ]);
 
   return (
-    <Shell organisationName={org?.name ?? "—"} current="/duties">
+    <Shell organisationName={organisationName} current="/duties">
       <div className="mb-5">
         <h1 className="text-xl font-semibold tracking-tight mb-1">Reporting duties</h1>
         <p className="text-[13px] text-ink-muted max-w-[70ch]">
@@ -71,7 +67,9 @@ export default async function DutiesPage() {
                   </div>
                   <div className="text-right">
                     <p className="font-mono text-[12px] tabular">{o.dueOnIso}</p>
-                    <DischargeForm obligationId={o.id} />
+                    {process.env["DATABASE_URL"] ? <DischargeForm obligationId={o.id} /> : (
+                      <span className="mt-2 inline-block text-[11px] text-ink-muted">Read-only demo</span>
+                    )}
                   </div>
                 </div>
 

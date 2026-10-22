@@ -116,6 +116,7 @@ export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED ==
  */
 export function assertEnv(): void {
   if (isBuildPhase()) return;
+  if (!process.env["DATABASE_URL"]) return;
   cached = null;               // never trust a build-phase value at runtime
   const e = load();
 

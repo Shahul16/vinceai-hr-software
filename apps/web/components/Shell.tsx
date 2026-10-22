@@ -24,6 +24,7 @@ export function Shell({
   current: string;
 }) {
   const groups = [...new Set(NAV.map((n) => n.group))];
+  const demoMode = !process.env["DATABASE_URL"];
 
   return (
     <div className="min-h-screen bg-surface-alt">
@@ -65,10 +66,17 @@ export function Shell({
               </div>
             </div>
             <div className="flex-1" />
-            <form action="/api/auth/logout" method="post">
-              <button className="btn" type="submit">Sign out</button>
-            </form>
+            {demoMode ? <span className="text-[12px] text-ink-muted">Read-only preview</span> : (
+              <form action="/api/auth/logout" method="post">
+                <button className="btn" type="submit">Sign out</button>
+              </form>
+            )}
           </header>
+          {demoMode ? (
+            <div className="border-b border-edge bg-state-infoBg px-6 py-2 text-[12px] text-state-info">
+              Demo workspace — sample data only. No real employee records or changes are connected.
+            </div>
+          ) : null}
           <main className="px-6 py-6">{children}</main>
           <SiteFooter />
         </div>

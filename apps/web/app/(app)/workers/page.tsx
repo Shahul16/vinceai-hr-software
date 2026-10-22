@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { formatMoney, type Pence } from "@vw/core";
-import { currentContext, organisationOf } from "@/lib/auth-context";
+import { pageContext } from "@/lib/page-auth";
 import { listWorkers } from "@/lib/queries";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
@@ -9,13 +8,11 @@ export const metadata = { title: "Workers — Vince Workforce" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkersPage() {
-  const auth = await currentContext();
-  if (!auth.ok) redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
-
-  const [org, workers] = await Promise.all([organisationOf(auth.ctx), listWorkers(auth.ctx)]);
+  const { ctx, organisationName } = await pageContext();
+  const workers = await listWorkers(ctx);
 
   return (
-    <Shell organisationName={org?.name ?? "—"} current="/workers">
+    <Shell organisationName={organisationName} current="/workers">
       <div className="mb-5">
         <h1 className="text-xl font-semibold tracking-tight mb-1">Workers</h1>
         <p className="text-[13px] text-ink-muted max-w-[70ch]">

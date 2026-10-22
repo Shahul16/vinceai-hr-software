@@ -15,6 +15,12 @@ export const dynamic = "force-dynamic";
  * Kept cheap (`SELECT 1`) so it can be polled frequently.
  */
 export async function GET() {
+  if (!process.env["DATABASE_URL"]) {
+    return NextResponse.json(
+      { status: "ok", mode: "public-demo", database: "not-configured" },
+      { status: 200, headers: { "cache-control": "no-store" } }
+    );
+  }
   const startedAt = Date.now();
   try {
     await prisma.$queryRaw`SELECT 1`;

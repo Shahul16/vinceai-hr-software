@@ -24,11 +24,11 @@ export default async function DashboardPage() {
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.05em]">Dashboard</h1>
-          <p className="mt-1 text-[13px] text-ink-muted">Live compliance overview for the workforce.</p>
+          <p className="mt-1 text-[13px] text-ink-muted">Compliance overview for the demo workforce.</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="rounded-full border border-edge bg-surface px-3 py-1.5 text-[12px] text-ink-muted">This month</div>
-          <button className="btn-primary">Export report</button>
+          <button className="btn-primary" disabled title="Report export is unavailable in the public demo">Export report</button>
         </div>
       </div>
 
@@ -53,7 +53,7 @@ export default async function DashboardPage() {
         <div className="card p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold">Compliance tasks</h2>
-            <StatePill state="info">Live</StatePill>
+            <StatePill state="info">Sample data</StatePill>
           </div>
           <div className="space-y-3">
             {obligations.slice(0, 4).map((task) => (
