@@ -24,7 +24,13 @@ export default async function LoginPage({
                 {reset === "1" ? <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">Your password was updated. Sign in to continue.</p> : null}
               </div>
 
-              <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />
+              {!process.env["DATABASE_URL"] ? (
+                <div className="rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
+                  <p className="font-semibold">Public demo workspace</p>
+                  <p className="mt-1">Sign-in is disabled in this preview. No account or real records are connected.</p>
+                  <a className="btn-primary mt-4 inline-block" href="/dashboard">Open demo workspace</a>
+                </div>
+              ) : <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />}
             </div>
           </div>
         </section>

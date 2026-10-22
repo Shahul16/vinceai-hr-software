@@ -20,7 +20,13 @@ export default async function SignupPage({
             <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_45px_rgba(15,23,42,0.06)] sm:p-8">
               <h1 className="text-3xl font-black tracking-[-0.06em]">Create your workspace</h1>
               <p className="mt-2 text-sm text-slate-500">Start managing your people and compliance in one place.</p>
-              <div className="mt-6"><SignupForm {...(planKey ? { planKey } : {})} /></div>
+              {!process.env["DATABASE_URL"] ? (
+                <div className="mt-6 rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
+                  <p className="font-semibold">Public demo workspace</p>
+                  <p className="mt-1">Account creation is disabled in this preview. Explore the read-only sample workspace instead.</p>
+                  <Link className="btn-primary mt-4 inline-block" href="/dashboard">Open demo workspace</Link>
+                </div>
+              ) : <div className="mt-6"><SignupForm {...(planKey ? { planKey } : {})} /></div>}
               <p className="mt-6 text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-ink hover:underline">Sign in</Link></p>
             </div>
           </div>
