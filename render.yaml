@@ -42,9 +42,6 @@ services:
         value: 22.11.0
       - key: NODE_ENV
         value: production
-      - key: DEMO_MODE
-        value: "true"             # public demo: disables billing/email until integrations are configured
-
       # Skips Prisma's postinstall engine download during `pnpm install`;
       # the explicit `prisma generate` above does the work instead.
       - key: PRISMA_SKIP_POSTINSTALL_GENERATE

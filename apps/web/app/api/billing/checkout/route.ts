@@ -13,9 +13,9 @@ const body = z.object({
 });
 
 export async function POST(req: Request) {
-  if (env.DEMO_MODE === "true") {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) {
     return NextResponse.json(
-      { title: "Billing unavailable in demo mode", status: 503, detail: "Billing is disabled for this demo deployment." },
+      { title: "Billing unavailable", status: 503, detail: "Billing is not configured yet." },
       { status: 503 }
     );
   }

@@ -23,7 +23,6 @@ const optionalValue = <T extends z.ZodTypeAny>(value: T) =>
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DEMO_MODE: z.enum(["true", "false"]).default("false"),
   APP_URL: z.string().url(),
 
   DATABASE_URL: z.string().min(1),
@@ -97,13 +96,6 @@ function load(): Env {
   }
 
   cached = parsed.data;
-  if (cached.DEMO_MODE === "false") {
-    const missing = ["RESEND_API_KEY", "RESEND_FROM_EMAIL", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PUBLISHABLE_KEY"]
-      .filter((key) => !cached?.[key as keyof Env]);
-    if (missing.length > 0) {
-      throw new Error(`Missing production integrations: ${missing.join(", ")}. Set DEMO_MODE=true only for a non-billing demo deployment.`);
-    }
-  }
   return cached;
 }
 
@@ -129,7 +121,7 @@ export function assertEnv(): void {
 
   // A live Stripe key outside production, or a test key inside it, is a
   // configuration mistake that costs real money either way.
-  if (e.DEMO_MODE === "false" && e.NODE_ENV === "production" && e.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
+  if (e.NODE_ENV === "production" && e.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
     throw new Error("Refusing to start: Stripe TEST key configured in production.");
   }
   if (e.STRIPE_SECRET_KEY?.startsWith("sk_live_") && e.NODE_ENV !== "production") {

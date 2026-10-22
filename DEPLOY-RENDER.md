@@ -27,10 +27,9 @@ ff45398  feat(auth): server-side sessions, argon2id and TOTP MFA; drop header-tr
    again.
    Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` using a verified Resend
    sender/domain before enabling password recovery in production.
-   For a public demo before billing and email are configured, set
-   `DEMO_MODE=true`; the database and core authentication still remain
-   required, while checkout and password recovery report that they are
-   disabled.
+   Billing and password recovery remain unavailable until their provider
+   credentials are configured; the public application can still start with
+   the core database and security variables.
 4. Deploy and verify `/api/health` before promoting the service.
 5. Apply the database hardening SQL with the direct connection string.
 6. Bootstrap Stripe prices, configure the webhook, and set its signing secret.
