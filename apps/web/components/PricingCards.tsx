@@ -18,7 +18,7 @@ export function PricingCards({ dark = false }: { dark?: boolean }) {
           aria-checked={yearly}
           aria-label="Toggle yearly pricing"
           onClick={() => setYearly((value) => !value)}
-          className={`relative h-7 w-12 rounded-full ${yearly ? "bg-ink" : "bg-slate-300"}`}
+          className={`relative h-7 w-12 rounded-full ${dark ? (yearly ? "bg-white/80" : "bg-white/30") : yearly ? "bg-ink" : "bg-slate-300"}`}
         >
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${yearly ? "translate-x-6" : "translate-x-1"}`} />
         </button>
@@ -28,7 +28,8 @@ export function PricingCards({ dark = false }: { dark?: boolean }) {
         {plans.map((plan, index) => {
           const price = yearly ? plan.annualBasePence : plan.basePence;
           return (
-            <div key={plan.key} className={`flex flex-col rounded-[30px] border p-6 ${dark ? "border-white/10 bg-white/5 text-white" : "border-edge bg-white text-ink"} ${index === 1 ? "shadow-lg" : ""}`}>
+            <div key={plan.key} className={`relative flex flex-col overflow-hidden rounded-[30px] border p-6 ${dark ? "border-white/15 bg-white/5 text-white" : "border-edge bg-white text-ink"} ${index === 1 ? `ring-2 ${dark ? "ring-white/40" : "ring-ink/15"} shadow-2xl` : ""}`}>
+              {index === 1 ? <span className={`absolute right-5 top-5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${dark ? "bg-white text-ink" : "bg-ink text-white"}`}>Popular</span> : null}
               <div className={`inline-flex w-fit rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${dark ? "bg-white/10 text-silver" : "bg-surface-alt text-ink-muted"}`}>{plan.name}</div>
               <div className="mt-7 flex items-end gap-2">
                 <span className="text-5xl font-black tracking-[-0.06em]">{price === undefined ? "—" : formatMoney(price)}</span>

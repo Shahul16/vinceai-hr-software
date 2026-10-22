@@ -87,7 +87,10 @@ export default function HomePage() {
   return (
     <main className="bg-surface-alt text-ink">
       <header className="bg-ink text-white">
-        <div className="mx-auto max-w-[1200px] px-6 py-5">
+        <div className="border-b border-white/10 bg-white/5 px-6 py-2 text-center text-[11px] font-medium tracking-[0.12em] text-silver">
+          UK workforce records, sponsor duties and HR operations in one place
+        </div>
+        <div className="mx-auto max-w-[1200px] px-6 py-4">
           <nav className="flex items-center justify-between gap-4">
             <BrandMark dark />
 
@@ -115,19 +118,19 @@ export default function HomePage() {
       </header>
 
       <section className="bg-ink text-white">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-16 md:grid-cols-[1.15fr_0.85fr] md:py-20">
-          <div>
+        <div className="mx-auto max-w-[1100px] px-6 pb-16 pt-14 text-center md:pb-20 md:pt-20">
+          <div className="mx-auto max-w-[820px]">
             <span className="inline-flex items-center rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.17em] text-silver">
               HR + Sponsor compliance
             </span>
-            <h1 className="mt-6 max-w-[650px] text-4xl font-black tracking-[-0.06em] sm:text-5xl lg:text-6xl">
-              One platform for people, compliance and payroll-ready operations.
+            <h1 className="mt-6 text-4xl font-black tracking-[-0.07em] sm:text-5xl lg:text-7xl">
+              A clearer way to manage your workforce.
             </h1>
-            <p className="mt-5 max-w-[620px] text-base leading-7 text-slate-200 md:text-lg">
-              VinceAI brings workforce records, sponsorship duties, right-to-work tracking, leave, payslips and employee operations into a single secure system built for modern UK employers.
+            <p className="mx-auto mt-5 max-w-[650px] text-base leading-7 text-slate-200 md:text-lg">
+              VinceAI brings employee records, sponsor compliance and everyday people operations into one secure workspace for UK employers.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <a href="/pricing" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-surface-alt">
                 Start free trial
               </a>
@@ -136,7 +139,7 @@ export default function HomePage() {
               </a>
             </div>
 
-            <div className="mt-10 grid max-w-[560px] grid-cols-3 gap-4 text-left">
+            <div className="mx-auto mt-10 grid max-w-[560px] grid-cols-3 gap-4 text-left">
               {[
                 ["300+", "Satisfied customers"],
                 ["5+", "Immigration advisors"],
@@ -150,7 +153,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative">
+          <div className="relative mx-auto mt-14 max-w-[900px] text-left">
             <div className="rounded-[32px] border border-white/10 bg-white/5 p-5 shadow-[0_30px_70px_rgba(8,9,20,0.35)] backdrop-blur-sm">
               <div className="rounded-[24px] bg-[#F4F5F7] p-4 text-slate-900">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-4">
