@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "ESLINT_USE_FLAT_CONFIG=false next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --root ../.."
   },
@@ -26,16 +26,17 @@
     "otplib": "^12.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "resend": "^6.34.1",
     "stripe": "^17.2.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "tailwindcss": "^3.4.14",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
     "eslint": "^9.13.0",
-    "eslint-config-next": "^15.0.1"
+    "eslint-config-next": "^15.0.1",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14"
   }
 }

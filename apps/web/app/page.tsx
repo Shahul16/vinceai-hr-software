@@ -1,3 +1,5 @@
+import { SiteFooter } from "@/components/SiteFooter";
+
 const navItems = [
   { label: "About", href: "#about" },
   { label: "Features", href: "#features" },
@@ -10,7 +12,7 @@ const featureCards = [
     title: "One employee record",
     description:
       "Keep personal details, right-to-work checks, documents and job data in one source of truth for every compliance duty.",
-    accent: "bg-violet-100 text-violet-700"
+    accent: "bg-surface-alt text-ink"
   },
   {
     title: "Automated duty tracking",
@@ -60,32 +62,7 @@ const steps = [
   "Automate alerts and reporting duties"
 ];
 
-const plans = [
-  {
-    name: "Bronze",
-    price: "£25",
-    subtitle: "Starter compliance",
-    users: "5 users",
-    features: ["Unlimited file uploads", "All basic modules", "Instant chat support"],
-    highlight: false
-  },
-  {
-    name: "Silver",
-    price: "£50",
-    subtitle: "Growing teams",
-    users: "10 users",
-    features: ["Unlimited file uploads", "All basic modules", "Instant chat support"],
-    highlight: true
-  },
-  {
-    name: "Gold",
-    price: "£75",
-    subtitle: "Scale with confidence",
-    users: "20 users",
-    features: ["Unlimited file uploads", "All basic modules", "Instant chat support"],
-    highlight: false
-  }
-];
+const plans = planList().filter((plan) => plan.module === "sponsor");
 
 const testimonials = [
   {
@@ -110,19 +87,11 @@ const testimonials = [
 
 export default function HomePage() {
   return (
-    <main className="bg-[#f4f5f7] text-slate-900">
-      <header className="bg-gradient-to-r from-[#2D0A5B] via-[#4A1E77] to-[#1F1A51] text-white">
+    <main className="bg-surface-alt text-ink">
+      <header className="bg-ink text-white">
         <div className="mx-auto max-w-[1200px] px-6 py-5">
           <nav className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
-                <span className="text-lg font-black tracking-tight">V</span>
-              </div>
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-violet-200">VINCEAI</div>
-                <div className="text-[10px] uppercase tracking-[0.22em] text-slate-300">Workforce</div>
-              </div>
-            </div>
+            <BrandMark dark />
 
             <div className="hidden items-center gap-8 text-sm text-slate-200 md:flex">
               {navItems.map((item) => (
@@ -138,7 +107,7 @@ export default function HomePage() {
               </a>
               <a
                 href="/pricing"
-                className="inline-flex items-center justify-center rounded-full bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 transition hover:bg-blue-400"
+                className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-alt"
               >
                 Register Now
               </a>
@@ -147,10 +116,10 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="bg-gradient-to-r from-[#2D0A5B] via-[#4A1E77] to-[#1F1A51] text-white">
+      <section className="bg-ink text-white">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-16 md:grid-cols-[1.15fr_0.85fr] md:py-20">
           <div>
-            <span className="inline-flex items-center rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.17em] text-violet-100">
+            <span className="inline-flex items-center rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.17em] text-silver">
               HR + Sponsor compliance
             </span>
             <h1 className="mt-6 max-w-[650px] text-4xl font-black tracking-[-0.06em] sm:text-5xl lg:text-6xl">
@@ -161,7 +130,7 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a href="/pricing" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-violet-900 transition hover:bg-slate-100">
+              <a href="/pricing" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-surface-alt">
                 Start free trial
               </a>
               <a href="#features" className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
@@ -191,7 +160,7 @@ export default function HomePage() {
                     <div className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Overview</div>
                     <div className="mt-2 text-2xl font-black tracking-[-0.04em]">Dashboard</div>
                   </div>
-                  <div className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700">Live</div>
+                  <div className="rounded-full bg-state-okBg px-2.5 py-1 text-xs font-semibold text-state-ok">Live</div>
                 </div>
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -222,7 +191,7 @@ export default function HomePage() {
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
                       <span>Visa renewal</span>
-                      <span className="font-semibold text-violet-600">3 days</span>
+                      <span className="font-semibold text-state-warn">3 days</span>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
                       <span>CoS change review</span>
@@ -238,7 +207,7 @@ export default function HomePage() {
 
       <section id="about" className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-700">What is VinceAI?</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">What is VinceAI?</p>
           <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">
             Built to manage sponsored employees without the spreadsheet chaos.
           </h2>
@@ -263,14 +232,14 @@ export default function HomePage() {
       <section id="features" className="bg-slate-950 py-20 text-white">
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-300">Platform features</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-silver">Platform features</p>
             <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Built for the full workforce lifecycle.</h2>
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {moduleCards.map((module) => (
               <div key={module.name} className="rounded-[28px] border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-                <span className="inline-flex rounded-full bg-violet-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-200">
+                <span className="inline-flex rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-silver">
                   {module.badge}
                 </span>
                 <h3 className="mt-5 text-2xl font-bold tracking-[-0.04em]">{module.name}</h3>
@@ -285,14 +254,14 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-700">How it works</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">How it works</p>
             <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">
               Step-by-step onboarding, tracking and compliance monitoring.
             </h2>
             <div className="mt-8 space-y-4">
               {steps.map((step, index) => (
                 <div key={step} className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 font-bold text-violet-700">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink font-bold text-white">
                     {index + 1}
                   </div>
                   <div className="text-base font-medium text-slate-800">{step}</div>
@@ -303,8 +272,8 @@ export default function HomePage() {
 
           <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl bg-violet-50 p-5">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-violet-700">Onboard</div>
+              <div className="rounded-2xl bg-surface-alt p-5">
+                <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Onboard</div>
                 <div className="mt-4 text-xl font-black tracking-[-0.04em] text-slate-900">Collect documents</div>
                 <p className="mt-3 text-sm leading-6 text-slate-600">Gather mandatory information in one place and keep all supporting evidence attached to the employee record.</p>
               </div>
@@ -323,49 +292,49 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="pricing" className="bg-gradient-to-r from-[#2D0A5B] via-[#3F1E70] to-[#1F1A51] py-20 text-white">
+      <section id="pricing" className="bg-ink py-20 text-white">
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-200">Simple pricing</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-silver">Simple pricing</p>
             <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Plans designed for growing organisations.</h2>
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {plans.map((plan) => (
+            {plans.map((plan, index) => (
               <div
-                key={plan.name}
+                key={plan.key}
                 className={`rounded-[30px] border p-6 ${
-                  plan.highlight
-                    ? "border-violet-300 bg-white text-slate-900 shadow-[0_30px_80px_rgba(76,58,148,0.35)]"
+                  index === 1
+                    ? "border-white bg-white text-slate-900 shadow-lg"
                     : "border-white/10 bg-white/5 text-white"
                 }`}
               >
-                <div className={`inline-flex rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${plan.highlight ? "bg-violet-100 text-violet-700" : "bg-white/10 text-violet-100"}`}>
+                <div className={`inline-flex rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${index === 1 ? "bg-ink text-white" : "bg-white/10 text-silver"}`}>
                   {plan.name}
                 </div>
                 <div className="mt-7 flex items-end gap-2">
-                  <span className="text-5xl font-black tracking-[-0.06em]">{plan.price}</span>
-                  <span className={`text-sm ${plan.highlight ? "text-slate-500" : "text-slate-300"}`}>/ month</span>
+                  <span className="text-5xl font-black tracking-[-0.06em]">{formatMoney(plan.basePence)}</span>
+                  <span className={`text-sm ${index === 1 ? "text-slate-500" : "text-slate-300"}`}>/ month</span>
                 </div>
-                <div className={`mt-2 text-sm ${plan.highlight ? "text-slate-500" : "text-slate-300"}`}>{plan.subtitle}</div>
+                <div className={`mt-2 text-sm ${index === 1 ? "text-slate-500" : "text-slate-300"}`}>{plan.description}</div>
 
                 <div className="mt-6 space-y-3">
-                  {plan.features.map((feature) => (
-                    <div key={feature} className={`flex items-center gap-3 ${plan.highlight ? "text-slate-700" : "text-slate-200"}`}>
-                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${plan.highlight ? "bg-violet-500" : "bg-violet-300"}`} />
+                  {plan.features.slice(0, 3).map((feature) => (
+                    <div key={feature} className={`flex items-center gap-3 ${index === 1 ? "text-slate-700" : "text-slate-200"}`}>
+                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${index === 1 ? "bg-ink" : "bg-silver"}`} />
                       <span>{feature}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className={`mt-6 border-t pt-5 text-sm ${plan.highlight ? "border-slate-200 text-slate-600" : "border-white/10 text-slate-200"}`}>
-                  {plan.users}
+                <div className={`mt-6 border-t pt-5 text-sm ${index === 1 ? "border-slate-200 text-slate-600" : "border-white/10 text-slate-200"}`}>
+                  {plan.includedUnits > 0 ? `Up to ${plan.includedUnits} sponsored workers included` : "Priced per active employee"}
                 </div>
 
                 <a
-                  href="/pricing"
+                  href={`/signup?plan=${plan.key}`}
                   className={`mt-8 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition ${
-                    plan.highlight ? "bg-violet-600 text-white hover:bg-violet-500" : "bg-white/10 text-white hover:bg-white/15"
+                    index === 1 ? "bg-ink text-white hover:bg-ink-soft" : "bg-white/10 text-white hover:bg-white/15"
                   }`}
                 >
                   Get Started
@@ -378,7 +347,7 @@ export default function HomePage() {
 
       <section id="faq" className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-700">Testimonials</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">Testimonials</p>
           <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">Trusted by employers monitoring real compliance risk.</h2>
         </div>
 
@@ -396,11 +365,11 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-[1200px] px-6 pb-20">
-        <div className="rounded-[32px] bg-gradient-to-r from-violet-600 via-violet-700 to-indigo-700 p-10 text-center text-white shadow-[0_30px_80px_rgba(89,72,183,0.35)]">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-100">Ready to go live</p>
+        <div className="rounded-[32px] bg-ink p-10 text-center text-white shadow-lg">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-silver">Ready to go live</p>
           <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Build a compliant workforce with less admin and more certainty.</h2>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a href="/login" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-violet-900 transition hover:bg-slate-100">
+            <a href="/login" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-surface-alt">
               Sign in
             </a>
             <a href="/pricing" className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
@@ -410,20 +379,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-8 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="text-lg font-black tracking-[-0.04em] text-slate-900">VinceAI</div>
-            <div className="mt-2 text-sm text-slate-500">© 2026 VinceAI. All rights reserved.</div>
-          </div>
-          <div className="flex flex-wrap items-center gap-6 text-sm text-slate-600">
-            <a href="#about" className="transition hover:text-slate-900">About</a>
-            <a href="#features" className="transition hover:text-slate-900">Features</a>
-            <a href="#pricing" className="transition hover:text-slate-900">Pricing</a>
-            <a href="#faq" className="transition hover:text-slate-900">FAQ</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
+import { formatMoney } from "@vw/core";
+import { planList } from "@vw/billing";
+import { BrandMark } from "@/components/BrandMark";

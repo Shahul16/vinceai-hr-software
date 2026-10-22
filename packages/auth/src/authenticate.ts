@@ -1,5 +1,6 @@
 import { prisma } from "@vw/db";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
+import { decryptMfaSecret } from "./mfa-secrets";
 import { roleRequiresMfa, verifyRecoveryCode, verifyTotp } from "./mfa";
 import {
   accountKey, checkThrottle, clearFailures, ipKey, recordFailure,
@@ -69,7 +70,11 @@ export async function authenticate(args: {
     let satisfied = false;
 
     if (args.totpCode) {
-      satisfied = verifyTotp(user.mfaSecret, args.totpCode);
+      try {
+        satisfied = verifyTotp(decryptMfaSecret(user.mfaSecret), args.totpCode);
+      } catch {
+        return { ok: false, reason: "mfa_invalid" };
+      }
     } else if (args.recoveryCode) {
       const codes = await prisma.recoveryCode.findMany({
         where: { userId: user.id, usedAt: null }, select: { id: true, codeHash: true }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BrandMark } from "./BrandMark";
+import { SiteFooter } from "./SiteFooter";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", group: "Overview" },
@@ -28,8 +30,7 @@ export function Shell({
       <div className="max-w-content mx-auto md:grid md:grid-cols-[212px_1fr] bg-surface border-x border-edge min-h-screen">
         <nav className="bg-surface-sunk border-r border-edge py-4" aria-label="Main">
           <div className="flex items-center gap-2 px-4 pb-4 mb-2 border-b border-edge">
-            <div className="w-6 h-6 rounded-sm bg-grad-ink" aria-hidden="true" />
-            <b className="text-[13px] font-semibold tracking-tight">VinceAI Workforce</b>
+          <BrandMark compact />
           </div>
           {groups.map((g) => (
             <div key={g}>
@@ -69,6 +70,7 @@ export function Shell({
             </form>
           </header>
           <main className="px-6 py-6">{children}</main>
+          <SiteFooter />
         </div>
       </div>
     </div>

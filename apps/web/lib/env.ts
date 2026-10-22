@@ -26,6 +26,12 @@ const schema = z.object({
   DIRECT_DATABASE_URL: z.string().min(1).optional(),
 
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
+  MFA_ENCRYPTION_KEY: z.string().min(1, "MFA_ENCRYPTION_KEY is required"),
+  RESEND_API_KEY: z.string().startsWith("re_"),
+  RESEND_FROM_EMAIL: z.string().min(3).refine(
+    (value) => z.string().email().safeParse(value).success || /^.+\s<[^<>@\s]+@[^<>@\s]+>$/.test(value),
+    "RESEND_FROM_EMAIL must be an email address or display name followed by an email address"
+  ),
 
   STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
@@ -59,6 +65,9 @@ const BUILD_PLACEHOLDERS: Record<string, string> = {
   APP_URL: "https://build.invalid",
   DATABASE_URL: "postgresql://build:build@localhost:5432/build",
   AUTH_SECRET: "build-phase-placeholder-not-a-real-secret-32",
+  MFA_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  RESEND_API_KEY: "re_buildphase",
+  RESEND_FROM_EMAIL: "VinceAI <noreply@example.test>",
   STRIPE_SECRET_KEY: "sk_test_buildphase",
   STRIPE_WEBHOOK_SECRET: "whsec_buildphase",
   STRIPE_PUBLISHABLE_KEY: "pk_test_buildphase"
@@ -124,5 +133,14 @@ export function assertEnv(): void {
   }
   if (e.NODE_ENV === "production" && e.APP_URL.startsWith("http://")) {
     throw new Error("APP_URL must be https in production — session cookies are Secure-only.");
+  }
+  let mfaKeyBytes: number;
+  try {
+    mfaKeyBytes = Buffer.from(e.MFA_ENCRYPTION_KEY, "base64").length;
+  } catch {
+    mfaKeyBytes = 0;
+  }
+  if (mfaKeyBytes !== 32) {
+    throw new Error("MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
   }
 }

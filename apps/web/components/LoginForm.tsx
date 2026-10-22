@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PasswordField } from "./PasswordField";
 
-export function LoginForm({ mfaHint }: { mfaHint: boolean }) {
+export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +45,7 @@ export function LoginForm({ mfaHint }: { mfaHint: boolean }) {
         setError(data.detail ?? "Check your email and password and try again.");
         return;
       }
-      router.push("/duties");
+      router.push(`/settings/billing${planKey ? `?plan=${encodeURIComponent(planKey)}` : ""}`);
       router.refresh();
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -65,11 +67,7 @@ export function LoginForm({ mfaHint }: { mfaHint: boolean }) {
 
       <div>
         <label htmlFor="password" className="label block mb-1.5">Password</label>
-        <input
-          id="password" type="password" autoComplete="current-password" required
-          value={password} onChange={(e) => setPassword(e.target.value)}
-          className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px]"
-        />
+        <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
       </div>
 
       {needsMfa ? (
@@ -93,6 +91,9 @@ export function LoginForm({ mfaHint }: { mfaHint: boolean }) {
         </p>
       ) : null}
 
+      <div className="text-right">
+        <Link href="/forgot-password" className="text-[12px] font-medium text-ink hover:underline">Forgot password?</Link>
+      </div>
       <button className="btn-primary w-full" type="submit" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </button>

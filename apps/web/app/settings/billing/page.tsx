@@ -4,6 +4,8 @@ import { StatePill } from "@/components/StatePill";
 import { currentContext, organisationOf } from "@/lib/auth-context";
 import { redirect } from "next/navigation";
 import { assertCanManageBilling } from "@/lib/auth-context";
+import { CheckoutButton } from "@/components/CheckoutButton";
+import { getPlan, planList, type PlanKey } from "@vw/billing";
 
 export const metadata = { title: "Billing — Vince Workforce" };
 export const dynamic = "force-dynamic";
@@ -18,12 +20,14 @@ export const dynamic = "force-dynamic";
  */
 export default async function BillingPage({
   searchParams
-}: { searchParams: Promise<{ checkout?: string }> }) {
+}: { searchParams: Promise<{ checkout?: string; plan?: string }> }) {
   const auth = await currentContext();
   if (!auth.ok) redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
   const denied = assertCanManageBilling(auth.ctx);
   if (denied) redirect("/dashboard");
   const organisationId = auth.ctx.organisationId;
+  const { plan: requestedPlan } = await searchParams;
+  const planKey = planList().some((item) => item.key === requestedPlan) ? requestedPlan as PlanKey : undefined;
   const preview = await previewInvoice(organisationId);
   const organisation = await organisationOf(auth.ctx);
 
@@ -32,7 +36,8 @@ export default async function BillingPage({
       <main className="max-w-content mx-auto px-6 py-12">
         <h1 className="text-xl font-semibold mb-2">Billing</h1>
         <p className="text-ink-muted text-[13px] mb-2">{organisation?.name ?? "Organisation"}</p>
-        <p className="text-ink-muted text-[13px]">No active subscription. <a className="underline" href="/pricing">See pricing</a>.</p>
+        <p className="text-ink-muted text-[13px] mb-4">No active subscription. <a className="underline" href="/pricing">See pricing</a>.</p>
+        {planKey ? <CheckoutButton planKey={getPlan(planKey).key} /> : null}
       </main>
     );
   }

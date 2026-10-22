@@ -12,6 +12,7 @@ import {
 import { checkThrottle, MemoryAttemptStore, recordFailure } from "./rate-limit";
 import { authenticator } from "otplib";
 import { createHash } from "node:crypto";
+import { decryptMfaSecret, encryptMfaSecret } from "./mfa-secrets";
 
 describe("password policy", () => {
   it("requires length, not symbol soup", () => {
@@ -74,6 +75,22 @@ describe("TOTP", () => {
     const code = authenticator.generate(secret);
     expect(verifyTotp(secret, code)).toBe(true);
     expect(verifyTotp(secret, `${code.slice(0, 3)} ${code.slice(3)}`)).toBe(true);
+  });
+
+  describe("MFA secret encryption", () => {
+    it("round-trips secrets without storing plaintext", () => {
+      const previous = process.env["MFA_ENCRYPTION_KEY"];
+      process.env["MFA_ENCRYPTION_KEY"] = Buffer.alloc(32, 7).toString("base64");
+      try {
+        const secret = generateMfaSecret();
+        const encrypted = encryptMfaSecret(secret);
+        expect(encrypted).not.toContain(secret);
+        expect(decryptMfaSecret(encrypted)).toBe(secret);
+      } finally {
+        if (previous === undefined) delete process.env["MFA_ENCRYPTION_KEY"];
+        else process.env["MFA_ENCRYPTION_KEY"] = previous;
+      }
+    });
   });
 
   it("rejects anything that is not six digits, without throwing", () => {

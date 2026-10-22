@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   generateMfaSecret, generateRecoveryCodes, hashRecoveryCode,
-  mfaProvisioningUri, revokeAllSessionsForUser, verifyTotp
+  mfaProvisioningUri, revokeAllSessionsForUser, verifyTotp, encryptMfaSecret, decryptMfaSecret
 } from "@vw/auth";
 import { prisma, recordAudit } from "@vw/db";
 import { authProblem, currentContext } from "@/lib/auth-context";
@@ -22,7 +22,7 @@ export async function GET() {
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   // Held unconfirmed until a valid code proves the app is set up correctly.
-  await prisma.user.update({ where: { id: userId }, data: { mfaSecret: secret, mfaEnabled: false } });
+  await prisma.user.update({ where: { id: userId }, data: { mfaSecret: encryptMfaSecret(secret), mfaEnabled: false } });
 
   return NextResponse.json({ secret, provisioningUri: mfaProvisioningUri(secret, user.email) });
 }
@@ -39,7 +39,13 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: auth.ctx.userId }, select: { mfaSecret: true }
   });
-  if (!user.mfaSecret || !verifyTotp(user.mfaSecret, parsed.data.totpCode)) {
+  let valid = false;
+  try {
+    valid = Boolean(user.mfaSecret && verifyTotp(decryptMfaSecret(user.mfaSecret), parsed.data.totpCode));
+  } catch {
+    valid = false;
+  }
+  if (!valid) {
     return NextResponse.json(
       { title: "That code did not match", status: 400, detail: "Check your authenticator app and try the current code." },
       { status: 400 }

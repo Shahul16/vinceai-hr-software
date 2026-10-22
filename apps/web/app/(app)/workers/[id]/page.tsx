@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { formatMoney, type Pence } from "@vw/core";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
@@ -16,7 +17,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
   return (
     <Shell organisationName={organisationName} current="/workers">
       <div className="mb-6">
-        <a className="text-[12px] text-ink-muted hover:text-ink hover:underline" href="/workers">← Back to sponsor workers</a>
+        <Link className="text-[12px] text-ink-muted hover:text-ink hover:underline" href="/workers">← Back to sponsor workers</Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="label mb-2">Employee record</p>

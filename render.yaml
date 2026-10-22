@@ -57,6 +57,12 @@ services:
         sync: false            # non-pooled URL; Prisma migrations need this
       - key: AUTH_SECRET
         generateValue: true    # Render generates a strong value on first deploy
+      - key: MFA_ENCRYPTION_KEY
+        sync: false            # base64-encoded 32-byte key; rotate only with a migration
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false            # verified sender/domain in Resend
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_PUBLISHABLE_KEY
