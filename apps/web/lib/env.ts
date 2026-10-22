@@ -18,24 +18,28 @@ import { z } from "zod";
  * where the error is true, rather than at build, where it is not.
  */
 
+const optionalValue = <T extends z.ZodTypeAny>(value: T) =>
+  z.preprocess((input) => input === "" ? undefined : input, value.optional());
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DEMO_MODE: z.enum(["true", "false"]).default("false"),
   APP_URL: z.string().url(),
 
   DATABASE_URL: z.string().min(1),
-  DIRECT_DATABASE_URL: z.string().min(1).optional(),
+  DIRECT_DATABASE_URL: optionalValue(z.string().min(1)),
 
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
   MFA_ENCRYPTION_KEY: z.string().min(1, "MFA_ENCRYPTION_KEY is required"),
-  RESEND_API_KEY: z.string().startsWith("re_"),
-  RESEND_FROM_EMAIL: z.string().min(3).refine(
+  RESEND_API_KEY: optionalValue(z.string().startsWith("re_")),
+  RESEND_FROM_EMAIL: optionalValue(z.string().min(3).refine(
     (value) => z.string().email().safeParse(value).success || /^.+\s<[^<>@\s]+@[^<>@\s]+>$/.test(value),
     "RESEND_FROM_EMAIL must be an email address or display name followed by an email address"
-  ),
+  )),
 
-  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
-  STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
-  STRIPE_PUBLISHABLE_KEY: z.string().startsWith("pk_"),
+  STRIPE_SECRET_KEY: optionalValue(z.string().startsWith("sk_")),
+  STRIPE_WEBHOOK_SECRET: optionalValue(z.string().startsWith("whsec_")),
+  STRIPE_PUBLISHABLE_KEY: optionalValue(z.string().startsWith("pk_")),
 
   // `false` is a valid state before registration. The invoice code branches
   // on it and refuses to issue a VAT invoice without a registration number.
@@ -93,6 +97,13 @@ function load(): Env {
   }
 
   cached = parsed.data;
+  if (cached.DEMO_MODE === "false") {
+    const missing = ["RESEND_API_KEY", "RESEND_FROM_EMAIL", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PUBLISHABLE_KEY"]
+      .filter((key) => !cached?.[key as keyof Env]);
+    if (missing.length > 0) {
+      throw new Error(`Missing production integrations: ${missing.join(", ")}. Set DEMO_MODE=true only for a non-billing demo deployment.`);
+    }
+  }
   return cached;
 }
 
@@ -118,10 +129,10 @@ export function assertEnv(): void {
 
   // A live Stripe key outside production, or a test key inside it, is a
   // configuration mistake that costs real money either way.
-  if (e.NODE_ENV === "production" && e.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
+  if (e.DEMO_MODE === "false" && e.NODE_ENV === "production" && e.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
     throw new Error("Refusing to start: Stripe TEST key configured in production.");
   }
-  if (e.NODE_ENV !== "production" && e.STRIPE_SECRET_KEY.startsWith("sk_live_")) {
+  if (e.STRIPE_SECRET_KEY?.startsWith("sk_live_") && e.NODE_ENV !== "production") {
     throw new Error("Refusing to start: Stripe LIVE key configured outside production.");
   }
   // Issuing a document that looks like a VAT invoice without a registration

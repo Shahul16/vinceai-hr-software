@@ -13,6 +13,12 @@ const body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (env.DEMO_MODE === "true") {
+    return NextResponse.json(
+      { title: "Billing unavailable in demo mode", status: 503, detail: "Billing is disabled for this demo deployment." },
+      { status: 503 }
+    );
+  }
   const parsed = body.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json(

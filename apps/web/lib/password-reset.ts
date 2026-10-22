@@ -9,6 +9,9 @@ const TOKEN_TTL_MS = 60 * 60 * 1000;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export async function issuePasswordReset(email: string): Promise<void> {
+  if (env.DEMO_MODE === "true" || !env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
+    throw new Error("Password recovery is unavailable in demo mode.");
+  }
   const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() }, select: { id: true, email: true, name: true } });
   if (!user) return;
 
