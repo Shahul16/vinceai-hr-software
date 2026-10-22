@@ -1,4 +1,8 @@
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const webRoot = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 export default (phase) => ({
@@ -25,6 +29,10 @@ export default (phase) => ({
   // transpiled workspace package, so the native module is externalised at the
   // webpack level too. Without this the build dies parsing a .node binary.
   webpack: (config, { isServer }) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "@": webRoot
+    };
     if (isServer) {
       config.externals = [
         ...(Array.isArray(config.externals) ? config.externals : [config.externals].filter(Boolean)),
