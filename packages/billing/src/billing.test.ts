@@ -12,16 +12,16 @@ const d = (s: string) => assertIsoDate(s);
 const ON = "2026-09-04";
 
 describe("pricing", () => {
-  it("Sponsor Essential includes 10 workers in the base fee", () => {
+  it("Bronze includes 5 users in the base fee", () => {
     const p = getPlan("sponsor_essential");
-    expect(subtotalPence(p, 0)).toBe(3900);
-    expect(subtotalPence(p, 10)).toBe(3900);
+    expect(subtotalPence(p, 0)).toBe(9500);
+    expect(subtotalPence(p, 5)).toBe(9500);
   });
 
-  it("Sponsor Growth charges only above the included 10", () => {
+  it("Silver includes 10 users in the base fee", () => {
     const p = getPlan("sponsor_growth");
-    expect(subtotalPence(p, 10)).toBe(7900);
-    expect(subtotalPence(p, 14)).toBe(7900 + 4 * 300);   // £91.00
+    expect(subtotalPence(p, 0)).toBe(5000);
+    expect(subtotalPence(p, 10)).toBe(5000);
   });
 
   it("the bundle beats buying the modules separately", () => {
@@ -35,19 +35,21 @@ describe("pricing", () => {
   });
 
   it("recommends the cheapest tier that fits, so a customer is never quietly overcharged", () => {
-    expect(recommendPlan("sponsor", 5).key).toBe("sponsor_essential");
-    expect(recommendPlan("sponsor", 30).key).toBe("sponsor_growth");
-    expect(recommendPlan("sponsor", 80).key).toBe("sponsor_scale");
+    expect(recommendPlan("sponsor", 5).key).toBe("sponsor_growth");
+    expect(recommendPlan("sponsor", 10).key).toBe("sponsor_growth");
+    expect(recommendPlan("sponsor", 20).key).toBe("sponsor_scale");
   });
 
   it("rejects a negative unit count rather than crediting the customer", () => {
     expect(() => subtotalPence(getPlan("people_core"), -1)).toThrow(RangeError);
   });
 
-  it("every plan promises unlimited admin users somewhere in its feature list or tier above", () => {
+  it("the sponsor tiers publish their user capacity", () => {
     const bases = planList().filter((p) => p.includedUnits >= 0);
     expect(bases.length).toBeGreaterThan(0);
-    expect(planList().some((p) => p.features.some((f) => /unlimited admin users/i.test(f)))).toBe(true);
+    expect(getPlan("sponsor_essential").features).toContain("5 Users");
+    expect(getPlan("sponsor_growth").features).toContain("10 Users");
+    expect(getPlan("sponsor_scale").features).toContain("20 Users");
   });
 });
 
@@ -92,8 +94,7 @@ describe("metering — the 'never peak headcount' promise", () => {
       { id: "b", activeFrom: d("2024-01-01"), activeTo: null, unit: "sponsored_worker" }
     ];
     const inv = buildDraftInvoice("sponsor_growth", two, period, planList());
-    expect(inv.betterPlan?.key).toBe("sponsor_essential");
-    expect(inv.betterPlan?.savesPence).toBe(4000);
+    expect(inv.betterPlan).toBeNull();
   });
 });
 

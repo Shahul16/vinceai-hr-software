@@ -62,8 +62,6 @@ const steps = [
   "Automate alerts and reporting duties"
 ];
 
-const plans = planList().filter((plan) => plan.module === "sponsor");
-
 const testimonials = [
   {
     quote:
@@ -299,49 +297,7 @@ export default function HomePage() {
             <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Plans designed for growing organisations.</h2>
           </div>
 
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {plans.map((plan, index) => (
-              <div
-                key={plan.key}
-                className={`rounded-[30px] border p-6 ${
-                  index === 1
-                    ? "border-white bg-white text-slate-900 shadow-lg"
-                    : "border-white/10 bg-white/5 text-white"
-                }`}
-              >
-                <div className={`inline-flex rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${index === 1 ? "bg-ink text-white" : "bg-white/10 text-silver"}`}>
-                  {plan.name}
-                </div>
-                <div className="mt-7 flex items-end gap-2">
-                  <span className="text-5xl font-black tracking-[-0.06em]">{formatMoney(plan.basePence)}</span>
-                  <span className={`text-sm ${index === 1 ? "text-slate-500" : "text-slate-300"}`}>/ month</span>
-                </div>
-                <div className={`mt-2 text-sm ${index === 1 ? "text-slate-500" : "text-slate-300"}`}>{plan.description}</div>
-
-                <div className="mt-6 space-y-3">
-                  {plan.features.slice(0, 3).map((feature) => (
-                    <div key={feature} className={`flex items-center gap-3 ${index === 1 ? "text-slate-700" : "text-slate-200"}`}>
-                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${index === 1 ? "bg-ink" : "bg-silver"}`} />
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className={`mt-6 border-t pt-5 text-sm ${index === 1 ? "border-slate-200 text-slate-600" : "border-white/10 text-slate-200"}`}>
-                  {plan.includedUnits > 0 ? `Up to ${plan.includedUnits} sponsored workers included` : "Priced per active employee"}
-                </div>
-
-                <a
-                  href={`/signup?plan=${plan.key}`}
-                  className={`mt-8 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition ${
-                    index === 1 ? "bg-ink text-white hover:bg-ink-soft" : "bg-white/10 text-white hover:bg-white/15"
-                  }`}
-                >
-                  Get Started
-                </a>
-              </div>
-            ))}
-          </div>
+          <PricingCards dark />
         </div>
       </section>
 
@@ -383,6 +339,5 @@ export default function HomePage() {
     </main>
   );
 }
-import { formatMoney } from "@vw/core";
-import { planList } from "@vw/billing";
+import { PricingCards } from "@/components/PricingCards";
 import { BrandMark } from "@/components/BrandMark";
