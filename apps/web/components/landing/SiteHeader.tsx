@@ -5,12 +5,12 @@ import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 
 const NAV_LINKS = [
-  { label: "About", href: "#about" },
-  { label: "Features", href: "#features" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Compare", href: "#compare" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" }
+  { label: "About", href: "/#about" },
+  { label: "Features", href: "/#features" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Compare", href: "/#compare" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "FAQ", href: "/#faq" }
 ];
 
 export function SiteHeader() {
