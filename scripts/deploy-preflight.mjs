@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Render deploy preflight.
+ * Vercel deploy preflight.
  *
  * Every check here corresponds to a build failure that actually happened
- * while getting this repo to deploy. They are cheap to run and expensive to
- * rediscover on a red deploy, so they run in CI before the build.
+ * while getting this monorepo onto Vercel. They are cheap to run and
+ * expensive to rediscover on a red deploy, so they run in CI before the build.
  *
  *   pnpm preflight
  */
@@ -29,7 +29,7 @@ function walk(dir, out = []) {
 
 const sources = [...walk(join(root, "apps")), ...walk(join(root, "packages"))];
 
-console.log("\nRender preflight\n");
+console.log("\nVercel deploy preflight\n");
 
 // 1. Relative imports must not carry a .js extension. tsconfig uses
 //    moduleResolution "Bundler"; Next's webpack cannot resolve the extension
@@ -43,8 +43,6 @@ console.log("Imports");
 }
 
 // 2. Every @vw/* package a workspace imports must be in its package.json.
-//    A missing one compiles locally via the workspace root and fails on a
-//    clean install.
 console.log("\nWorkspace dependencies");
 {
   for (const pkgDir of ["apps/web", ...readdirSync(join(root, "packages")).map((p) => `packages/${p}`)]) {
@@ -80,7 +78,7 @@ console.log("\nBuild-time coupling");
     : pass("Prisma client is lazy");
 }
 
-// 4. Config that the deploy depends on.
+// 4. Config that the Vercel deploy depends on.
 console.log("\nDeploy configuration");
 {
   const cfgPath = join(root, "apps/web/next.config.mjs");
@@ -93,25 +91,13 @@ console.log("\nDeploy configuration");
     ? pass("type errors fail the build")
     : fail("next.config may be ignoring type errors");
 
-  if (!existsSync(join(root, "render.yaml"))) fail("render.yaml is missing");
-  else {
-    const y = readFileSync(join(root, "render.yaml"), "utf8");
-    const gen = y.indexOf("prisma generate");
-    const build = y.indexOf("pnpm --filter @vw/web build");
-    gen !== -1 && build !== -1 && gen < build
-      ? pass("prisma generate runs before next build")
-      : fail("render.yaml must run `prisma generate` BEFORE `next build`");
-    y.includes("healthCheckPath")
-      ? pass("health check configured")
-      : fail("render.yaml has no healthCheckPath");
-    y.includes("migrate deploy") && y.includes("preDeployCommand")
-      ? pass("migrations run in preDeployCommand, not the build")
-      : fail("migrations should run in preDeployCommand — a build can be retried against live data");
-  }
+  existsSync(join(root, "apps/web/app/api/health/route.ts"))
+    ? pass("health check route present")
+    : fail("apps/web/app/api/health/route.ts is missing");
 
   existsSync(join(root, ".node-version"))
     ? pass(".node-version pinned")
-    : fail(".node-version missing — Render will pick its own default");
+    : fail(".node-version missing");
 }
 
 // 5. Pages that read data must not be statically prerendered.

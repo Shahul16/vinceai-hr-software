@@ -20,7 +20,7 @@
     "db:studio": "pnpm --filter @vw/db exec prisma studio",
     "db:seed": "pnpm --filter @vw/db exec tsx prisma/seed.ts",
     "stripe:listen": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",
-    "preflight": "node scripts/render-preflight.mjs"
+    "preflight": "node scripts/deploy-preflight.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",

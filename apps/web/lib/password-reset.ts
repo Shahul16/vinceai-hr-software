@@ -16,29 +16,48 @@ export async function issuePasswordReset(email: string): Promise<void> {
   if (!user) return;
 
   const token = randomBytes(32).toString("base64url");
+  const tokenHash = hashToken(token);
   await prisma.$transaction([
     prisma.passwordResetToken.deleteMany({ where: { userId: user.id, usedAt: null } }),
     prisma.passwordResetToken.create({
-      data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + TOKEN_TTL_MS) }
+      data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + TOKEN_TTL_MS) }
     })
   ]);
 
   const resetUrl = `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
   const resend = new Resend(env.RESEND_API_KEY);
-  const result = await resend.emails.send({
-    from: env.RESEND_FROM_EMAIL,
-    to: user.email,
-    subject: "Reset your VinceAI Workforce password",
-    text: [
-      `Hello ${user.name ?? "there"},`,
-      "",
-      "Use the link below to set a new password. It expires in one hour and can only be used once:",
-      resetUrl,
-      "",
-      "If you did not request this, you can ignore this email."
-    ].join("\n")
-  });
-  if (result.error) throw new Error(`Password reset email failed: ${result.error.message}`);
+  const idempotencyKey = `password-reset/${tokenHash}`;
+
+  let lastError: string | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = await resend.emails.send(
+      {
+        from: env.RESEND_FROM_EMAIL,
+        to: user.email,
+        subject: "Reset your VinceAI Workforce password",
+        text: [
+          `Hello ${user.name ?? "there"},`,
+          "",
+          "Use the link below to set a new password. It expires in one hour and can only be used once:",
+          resetUrl,
+          "",
+          "If you did not request this, you can ignore this email."
+        ].join("\n")
+      },
+      { idempotencyKey }
+    );
+    if (!result.error) {
+      console.info("Password reset email dispatched", { emailId: result.data?.id ?? null });
+      return;
+    }
+    lastError = result.error.message;
+    const statusCode = "statusCode" in result.error ? Number(result.error.statusCode) : 0;
+    const retryable = statusCode === 429 || statusCode >= 500 || statusCode === 0;
+    if (!retryable || attempt === 2) break;
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+  }
+
+  throw new Error(`Password reset email failed: ${lastError ?? "Unknown error"}`);
 }
 
 export async function resetPassword(token: string, password: string): Promise<"updated" | "invalid"> {

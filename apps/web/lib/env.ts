@@ -7,7 +7,7 @@ import { z } from "zod";
  *
  * `next build` imports every route module to collect its metadata. If this
  * file validated at import time, the build would need every production
- * secret to be present — so a deploy on Render (or anywhere) fails at the
+ * secret to be present — so a deploy on Vercel (or anywhere) fails at the
  * build step with a stack trace about a missing Stripe key, long before it
  * ever gets near a running server. That is the single most common way a
  * Next.js build dies on a hosting platform.

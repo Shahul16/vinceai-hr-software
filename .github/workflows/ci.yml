@@ -94,8 +94,7 @@ jobs:
             exit 1
           fi
 
-      # Deploy preflight: every check here maps to a build failure that
-      # actually happened while getting this repo onto Render.
+      # Deploy preflight: verifies workspace deps, lazy loading, and Next.js/Vercel invariants.
       - run: pnpm preflight
 
       - run: pnpm typecheck
@@ -109,7 +108,7 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-      # Then the real production path, exactly as render.yaml runs it.
+      # Then the real production build path for Vercel.
       - run: pnpm --filter @vw/db exec prisma generate
       - run: pnpm --filter @vw/web build
         env:

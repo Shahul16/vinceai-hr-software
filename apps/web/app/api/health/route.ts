@@ -6,12 +6,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Health check for Render.
+ * Health check for Vercel and uptime monitoring.
  *
  * It checks the database, deliberately. A process that is up but cannot
  * reach Postgres cannot compute a deadline or record a discharge — it looks
- * healthy while being useless. Render should not route traffic to it, and
- * should not mark a deploy successful because a process started.
+ * healthy while being useless. Routing/monitors should not mark a deploy
+ * ready simply because the process started.
  *
  * Kept cheap (`SELECT 1`) so it can be polled frequently.
  */
