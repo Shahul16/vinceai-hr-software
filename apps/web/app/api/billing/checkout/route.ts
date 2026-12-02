@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@vw/db";
-import { createCheckoutSession, getPlan, planList } from "@vw/billing";
+import { createCheckoutSession, getPlan, InvalidPromotionCodeError, planList } from "@vw/billing";
 import { env, sellerIsVatRegistered } from "@/lib/env";
 import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-context";
 
@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 
 const body = z.object({
   planKey: z.enum(planList().map((p) => p.key) as [string, ...string[]]),
-  organisationId: z.string().min(1).optional()
+  organisationId: z.string().min(1).optional(),
+  promotionCode: z.string().trim().max(64).optional()
 });
 
 export async function POST(req: Request) {
@@ -48,18 +49,30 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: ctx.userId } });
   const plan = getPlan(parsed.data.planKey as never);
 
-  const session = await createCheckoutSession({
-    organisationId: org.id,
-    planKey: plan.key,
-    customerEmail: user.email,
-    stripeCustomerId: existing?.stripeCustomerId ?? null,
-    // Bacs Direct Debit is UK-only; Stripe Tax applies only once VAT-registered.
-    allowBacs: org.countryCode.toUpperCase() === "GB",
-    enableAutomaticTax: sellerIsVatRegistered(),
-    successUrl: `${env.APP_URL}/settings/billing?checkout=success`,
-    cancelUrl: `${env.APP_URL}/settings/billing?checkout=cancelled`,
-    trialDays: 14
-  });
+  let session;
+  try {
+    session = await createCheckoutSession({
+      organisationId: org.id,
+      planKey: plan.key,
+      customerEmail: user.email,
+      stripeCustomerId: existing?.stripeCustomerId ?? null,
+      // Bacs Direct Debit is UK-only; Stripe Tax applies only once VAT-registered.
+      allowBacs: org.countryCode.toUpperCase() === "GB",
+      enableAutomaticTax: sellerIsVatRegistered(),
+      ...(parsed.data.promotionCode ? { promotionCode: parsed.data.promotionCode } : {}),
+      successUrl: `${env.APP_URL}/settings/billing?checkout=success`,
+      cancelUrl: `${env.APP_URL}/settings/billing?checkout=cancelled`,
+      trialDays: 14
+    });
+  } catch (err) {
+    if (err instanceof InvalidPromotionCodeError) {
+      return NextResponse.json(
+        { type: "about:blank", title: "Invalid promotion code", status: 422, detail: err.message },
+        { status: 422 }
+      );
+    }
+    throw err;
+  }
 
   return NextResponse.json({ url: session.url });
 }

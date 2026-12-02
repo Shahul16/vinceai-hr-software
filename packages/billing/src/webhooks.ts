@@ -21,6 +21,7 @@ export type BillingEvent =
   | { type: "mandate_failed"; customerId: string; reason: string }
   | { type: "dispute_opened"; chargeId: string; amountPence: number }
   | { type: "charge_refunded"; chargeId: string; amountRefundedPence: number }
+  | { type: "invoice_upcoming"; subscriptionId: string | null; customerId: string }
   | { type: "ignored"; stripeType: string };
 
 export function verifyAndParse(rawBody: string | Buffer, signature: string): Stripe.Event {
@@ -125,6 +126,14 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
     case "charge.refunded": {
       const c = event.data.object as Stripe.Charge;
       return { type: "charge_refunded", chargeId: c.id, amountRefundedPence: c.amount_refunded };
+    }
+    case "invoice.upcoming": {
+      const inv = event.data.object as Stripe.Invoice;
+      return {
+        type: "invoice_upcoming",
+        subscriptionId: typeof inv.subscription === "string" ? inv.subscription : (inv.subscription?.id ?? null),
+        customerId: typeof inv.customer === "string" ? inv.customer : (inv.customer?.id ?? "")
+      };
     }
     default:
       return { type: "ignored", stripeType: event.type };

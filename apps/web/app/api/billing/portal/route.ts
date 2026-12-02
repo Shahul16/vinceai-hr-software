@@ -6,7 +6,7 @@ import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(req: Request) {
   const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);
   const denied = assertCanManageBilling(auth.ctx);
@@ -16,5 +16,8 @@ export async function POST() {
   if (!sub) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const session = await createPortalSession(sub.stripeCustomerId, `${env.APP_URL}/settings/billing`);
-  return NextResponse.json({ url: session.url });
+  if (req.headers.get("accept")?.includes("application/json")) {
+    return NextResponse.json({ url: session.url });
+  }
+  return NextResponse.redirect(session.url, 303);
 }

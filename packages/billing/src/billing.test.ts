@@ -249,4 +249,12 @@ describe("Stripe webhook parsing", () => {
     } as never);
     expect(ev).toEqual({ type: "charge_refunded", chargeId: "ch_1", amountRefundedPence: 5900 });
   });
+
+  it("maps invoice.upcoming for metered period-end reporting", () => {
+    const ev = toBillingEvent({
+      type: "invoice.upcoming",
+      data: { object: { subscription: "sub_123", customer: "cus_123" } }
+    } as never);
+    expect(ev).toEqual({ type: "invoice_upcoming", subscriptionId: "sub_123", customerId: "cus_123" });
+  });
 });

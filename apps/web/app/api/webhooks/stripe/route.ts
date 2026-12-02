@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@vw/db";
 import { toBillingEvent, verifyAndParse } from "@vw/billing";
+import { reportPeriodUsage } from "@/lib/billing-service";
 
 // The raw body is required for signature verification, so this route must
 // not run on the edge and must not have its body parsed.
@@ -109,6 +110,15 @@ export async function POST(req: Request) {
           where: { stripeCustomerId: billing.customerId },
           data: { bacsMandateStatus: `failed: ${billing.reason}` }
         });
+        break;
+      }
+
+      case "invoice_upcoming": {
+        if (!billing.subscriptionId) break;
+        const sub = await prisma.subscription.findUnique({
+          where: { stripeSubscriptionId: billing.subscriptionId }
+        });
+        if (sub) await reportPeriodUsage(sub.id);
         break;
       }
 

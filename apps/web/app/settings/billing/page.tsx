@@ -106,15 +106,44 @@ export default async function BillingPage({
   const organisation = await organisationOf(auth.ctx);
 
   if (!preview) {
+    const selectedPlan = getPlan(planKey ?? "sponsor_growth");
+    const sponsorPlans = planList().filter((p) => p.module === "sponsor");
     return (
       <Shell organisationName={organisation?.name ?? "Vince AI Workforce"} current="/settings">
-        <div className="max-w-narrow">
-          <h1 className="text-2xl font-semibold mb-2">Billing</h1>
-          <p className="text-ink-muted text-[13.5px] mb-2">{organisation?.name ?? "Organisation"}</p>
-          <p className="text-ink-muted text-[13.5px] mb-5">
-            No active subscription. <Link className="underline text-ink-brand" href="/pricing">See pricing</Link>.
-          </p>
-          {planKey ? <CheckoutButton planKey={getPlan(planKey).key} /> : null}
+        <div className="max-w-narrow space-y-6">
+          <div>
+            <p className="label mb-2">Settings</p>
+            <h1 className="text-2xl font-semibold mb-1">Billing</h1>
+            <p className="text-ink-muted text-[13.5px]">
+              {organisation?.name ?? "Organisation"} · No active subscription yet.{" "}
+              <Link className="underline text-ink-brand" href="/pricing">Compare all plans</Link>.
+            </p>
+          </div>
+
+          <div className="card p-5 space-y-4">
+            <div>
+              <p className="text-[12px] font-medium text-ink-muted">Selected plan</p>
+              <p className="mt-1 text-base font-semibold text-ink-brand">
+                {selectedPlan.name} — {formatMoney(selectedPlan.basePence)} / month ex-VAT
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {sponsorPlans.map((p) => (
+                  <Link
+                    key={p.key}
+                    href={`/settings/billing?plan=${p.key}`}
+                    className={`rounded-pill border px-3 py-1 text-[12px] font-medium transition ${
+                      p.key === selectedPlan.key
+                        ? "border-ink-brand bg-ink-brand text-white"
+                        : "border-edge text-ink-soft hover:border-edge-strong"
+                    }`}
+                  >
+                    {p.name} ({formatMoney(p.basePence)})
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <CheckoutButton planKey={selectedPlan.key} />
+          </div>
         </div>
       </Shell>
     );

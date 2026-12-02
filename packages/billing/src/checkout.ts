@@ -27,9 +27,18 @@ export interface CheckoutArgs {
   cancelUrl: string;
   /** Enable Stripe Tax & tax ID collection only once registered for VAT. */
   enableAutomaticTax?: boolean;
+  /** Optional customer-entered promotion code (e.g. FIRST100) pre-validated before checkout. */
+  promotionCode?: string;
   /** Bacs eligibility metadata/context (Stripe dynamic payment methods selects enabled methods). */
   allowBacs?: boolean;
   trialDays?: number;
+}
+
+export class InvalidPromotionCodeError extends Error {
+  constructor(message = "That promotion code is invalid, expired, or has already been claimed.") {
+    super(message);
+    this.name = "InvalidPromotionCodeError";
+  }
 }
 
 export async function createCheckoutSession(args: CheckoutArgs) {
@@ -38,9 +47,20 @@ export async function createCheckoutSession(args: CheckoutArgs) {
 
   const lineItems: Array<{ price: string; quantity?: number }> = [];
   if (plan.basePence > 0) lineItems.push({ price: priceId(plan.stripeBasePriceEnv), quantity: 1 });
-  // Metered price: quantity is reported as usage at the end of each period,
-  // never set here. See metering.ts and reportUsage().
-  lineItems.push({ price: priceId(plan.stripeMeteredPriceEnv) });
+  // Metered price: attach whenever the tier has overage pricing or explicitly configures one.
+  // Quantity is reported as usage at the end of each period, never set here.
+  if (plan.perUnitPence > 0 || Boolean(process.env[plan.stripeMeteredPriceEnv])) {
+    lineItems.push({ price: priceId(plan.stripeMeteredPriceEnv) });
+  }
+
+  let promotionCodeId: string | null = null;
+  const trimmedCode = args.promotionCode?.trim();
+  if (trimmedCode) {
+    const promos = await s.promotionCodes.list({ code: trimmedCode, active: true, limit: 1 });
+    const match = promos.data[0];
+    if (!match) throw new InvalidPromotionCodeError();
+    promotionCodeId = match.id;
+  }
 
   // Omit payment_method_types so Stripe dynamically displays eligible payment
   // methods enabled in the Dashboard (cards, UK Bacs Direct Debit, wallets).
@@ -69,7 +89,9 @@ export async function createCheckoutSession(args: CheckoutArgs) {
     metadata: { organisationId: args.organisationId, planKey: args.planKey },
     success_url: args.successUrl,
     cancel_url: args.cancelUrl,
-    allow_promotion_codes: true
+    ...(promotionCodeId
+      ? { discounts: [{ promotion_code: promotionCodeId }] }
+      : { allow_promotion_codes: true })
   };
 
   if (args.stripeCustomerId) {
