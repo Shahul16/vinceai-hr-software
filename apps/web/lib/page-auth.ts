@@ -12,7 +12,7 @@ export async function pageContext() {
         role: "owner" as const,
         nation: "england_and_wales" as const
       },
-      organisationName: "VinceAI Workforce Demo"
+      organisationName: "Vince AI Workforce Demo"
     };
   }
   const auth = await currentContext();
@@ -20,5 +20,5 @@ export async function pageContext() {
     redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
   }
   const organisation = await organisationOf(auth.ctx);
-  return { ctx: auth.ctx, organisationName: organisation?.name ?? "VinceAI Workforce" };
+  return { ctx: auth.ctx, organisationName: organisation?.name ?? "Vince AI Workforce" };
 }

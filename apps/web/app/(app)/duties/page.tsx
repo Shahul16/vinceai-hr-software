@@ -3,9 +3,8 @@ import { listDischargedObligations, listOpenObligations } from "@/lib/queries";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 import { DischargeForm } from "@/components/DischargeForm";
-import { isDemoDeployment } from "@/lib/env";
 
-export const metadata = { title: "Reporting duties — Vince Workforce" };
+export const metadata = { title: "Reporting duties" };
 export const dynamic = "force-dynamic";
 
 export default async function DutiesPage() {
@@ -68,9 +67,7 @@ export default async function DutiesPage() {
                   </div>
                   <div className="text-right">
                     <p className="font-mono text-[12px] tabular">{o.dueOnIso}</p>
-                    {!isDemoDeployment() ? <DischargeForm obligationId={o.id} /> : (
-                      <span className="mt-2 inline-block text-[11px] text-ink-muted">Read-only demo</span>
-                    )}
+                    <DischargeForm obligationId={o.id} />
                   </div>
                 </div>
 

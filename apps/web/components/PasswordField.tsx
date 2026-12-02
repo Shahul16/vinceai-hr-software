@@ -28,7 +28,7 @@ export function PasswordField({
         minLength={minLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full border border-edge-strong rounded-sm px-3 py-2 pr-20 text-[13px]"
+        className="w-full rounded-md border border-edge-strong px-3.5 py-2.5 pr-20 text-[14px] outline-none transition focus:border-ink-brand"
       />
       <button
         type="button"

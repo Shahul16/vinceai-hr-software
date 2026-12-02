@@ -32,7 +32,7 @@ export function ForgotPasswordForm() {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <label htmlFor="reset-email" className="label">Work email</label>
-      <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px]" />
+      <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-md border border-edge-strong px-3.5 py-2.5 text-[14px] outline-none transition focus:border-ink-brand" />
       {error ? <p role="alert" className="text-[12.5px] text-state-critical bg-state-criticalBg rounded-sm px-3 py-2">{error}</p> : null}
       <button className="btn-primary w-full" type="submit" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
     </form>

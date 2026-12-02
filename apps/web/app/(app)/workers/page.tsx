@@ -4,7 +4,7 @@ import { listWorkers } from "@/lib/queries";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 
-export const metadata = { title: "Workers — Vince Workforce" };
+export const metadata = { title: "Sponsor workers" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkersPage() {
@@ -17,7 +17,7 @@ export default async function WorkersPage() {
         <h1 className="text-xl font-semibold tracking-tight mb-1">Workers</h1>
         <p className="text-[13px] text-ink-muted max-w-[70ch]">
           Salary is shown against the Certificate of Sponsorship figure, because divergence between
-          the two is itself a reportable change — and it is only visible to a system holding both records.
+          the two is itself a reportable change — and it is only visible to a system holding both records. Click any worker to edit salary, role, or Right-to-Work checks.
         </p>
       </div>
 

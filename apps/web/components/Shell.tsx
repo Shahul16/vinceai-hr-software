@@ -1,15 +1,17 @@
 import Link from "next/link";
+import Image from "next/image";
 import { BrandMark } from "./BrandMark";
 import { SiteFooter } from "./SiteFooter";
+import { ShellMobileNav, type NavItem } from "./ShellMobileNav";
+import { DemoResetButton } from "./DemoResetButton";
 import { isDemoDeployment } from "@/lib/env";
 
-const NAV = [
+const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", group: "Overview" },
   { href: "/employees", label: "Employees", group: "Vince People" },
   { href: "/workers", label: "Sponsor workers", group: "Vince Sponsor" },
   { href: "/duties", label: "Reporting duties", group: "Vince Sponsor" },
   { href: "/timesheets", label: "Timesheets", group: "Workforce operations" },
-  { href: "/payslips", label: "Payslips", group: "Workforce operations" },
   { href: "/leave", label: "Leave", group: "Workforce operations" },
   { href: "/announcements", label: "Announcements", group: "Workforce operations" },
   { href: "/subscription", label: "Subscription", group: "Settings" },
@@ -28,11 +30,13 @@ export function Shell({
   const demoMode = isDemoDeployment();
 
   return (
-    <div className="min-h-screen bg-surface-alt">
-      <div className="max-w-content mx-auto md:grid md:grid-cols-[212px_1fr] bg-surface border-x border-edge min-h-screen">
-        <nav className="bg-surface-sunk border-r border-edge py-4" aria-label="Main">
-          <div className="flex items-center gap-2 px-4 pb-4 mb-2 border-b border-edge">
-          <BrandMark compact />
+    <div className="min-h-screen bg-surface-warm">
+      <div className="mx-auto min-h-screen max-w-content border-x border-edge bg-surface md:grid md:grid-cols-[224px_1fr]">
+        <ShellMobileNav items={NAV} groups={groups} current={current} />
+
+        <nav className="hidden border-r border-edge bg-surface-sunk py-4 md:block" aria-label="Main">
+          <div className="mb-2 flex items-center gap-2 border-b border-edge px-4 pb-4">
+            <BrandMark compact />
           </div>
           {groups.map((g) => (
             <div key={g}>
@@ -42,10 +46,10 @@ export function Shell({
                   key={n.href}
                   href={n.href}
                   aria-current={current === n.href ? "page" : undefined}
-                  className={`block px-4 py-1.5 text-[13px] border-l-2 ${
+                  className={`block border-l-2 px-4 py-1.5 text-[13px] transition-colors ${
                     current === n.href
-                      ? "bg-surface-alt text-ink font-semibold border-l-ink"
-                      : "text-ink-muted border-l-transparent hover:bg-surface-alt hover:text-ink"
+                      ? "border-l-ink-brand bg-surface-alt font-semibold text-ink-brand"
+                      : "border-l-transparent text-ink-muted hover:bg-surface-alt hover:text-ink-brand"
                   }`}
                 >
                   {n.label}
@@ -55,30 +59,47 @@ export function Shell({
           ))}
         </nav>
 
-        <div className="min-w-0">
-          <header className="flex items-center gap-3 px-5 py-2.5 border-b border-edge">
-            <div className="flex items-center gap-2 px-2.5 py-1 border border-edge-strong rounded-md bg-surface-sunk">
-              <div className="w-5 h-5 rounded-sm bg-grad-silver" aria-hidden="true" />
+        <div className="flex min-w-0 flex-col">
+          <header className="flex items-center gap-3 border-b border-edge bg-surface px-5 py-2.5">
+            <div className="flex items-center gap-2.5 rounded-md border border-edge-strong bg-surface-sunk px-2.5 py-1">
+              <Image
+                src="/brand-assets/svg/workforce-app-icon.svg"
+                alt=""
+                width={22}
+                height={22}
+                className="h-5 w-5 rounded-sm"
+              />
               <div>
-                <p className="text-[12.5px] font-semibold leading-tight">{organisationName}</p>
+                <p className="text-[12.5px] font-semibold leading-tight text-ink-brand">
+                  {organisationName}
+                </p>
                 {licenceNumber ? (
-                  <p className="text-[10px] text-ink-muted font-mono">Licence {licenceNumber}</p>
+                  <p className="font-mono text-[10px] text-ink-muted">Licence {licenceNumber}</p>
                 ) : null}
               </div>
             </div>
             <div className="flex-1" />
-            {demoMode ? <span className="text-[12px] text-ink-muted">Read-only preview</span> : (
+            {demoMode ? (
+              <span className="rounded-pill border border-edge bg-state-okBg px-2.5 py-1 text-[11.5px] font-semibold text-state-ok">
+                Interactive demo
+              </span>
+            ) : (
               <form action="/api/auth/logout" method="post">
                 <button className="btn" type="submit">Sign out</button>
               </form>
             )}
           </header>
+
           {demoMode ? (
-            <div className="border-b border-edge bg-state-infoBg px-6 py-2 text-[12px] text-state-info">
-              Demo workspace — sample data only. No real employee records or changes are connected.
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge bg-state-infoBg px-6 py-2 text-[12px] text-state-info">
+              <span>
+                Interactive demo workspace — sample data only. Add employees, edit salaries, record RTW checks and discharge duties freely.
+              </span>
+              <DemoResetButton />
             </div>
           ) : null}
-          <main className="px-6 py-6">{children}</main>
+
+          <main className="flex-1 px-6 py-6">{children}</main>
           <SiteFooter />
         </div>
       </div>

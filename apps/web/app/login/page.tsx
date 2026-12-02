@@ -1,9 +1,11 @@
+import Link from "next/link";
+import Image from "next/image";
 import { LoginForm } from "@/components/LoginForm";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
 import { isDemoDeployment } from "@/lib/env";
 
-export const metadata = { title: "Sign in — VinceAI" };
+export const metadata = { title: "Sign in" };
 
 export default async function LoginPage({
   searchParams
@@ -11,45 +13,84 @@ export default async function LoginPage({
   const { mfa, registered, reset, plan } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-surface-alt text-ink">
+    <main className="min-h-screen bg-surface-warm text-ink-brand">
       <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="flex items-center justify-center bg-white px-6 py-12">
-          <div className="w-full max-w-[430px]">
-            <BrandMark className="mb-6" />
+        <section className="flex items-center justify-center bg-surface px-6 py-12">
+          <div className="w-full max-w-[440px]">
+            <BrandMark className="mb-8" />
 
-            <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_45px_rgba(15,23,42,0.06)] sm:p-8">
+            <div className="rounded-xl border border-edge bg-surface p-6 shadow-elevated sm:p-8">
               <div className="mb-6">
-                <h1 className="text-3xl font-black tracking-[-0.06em] text-slate-900">Welcome back</h1>
-                <p className="mt-2 text-sm text-slate-500">Sign in and stay compliant.</p>
-                {registered === "1" ? <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">Your workspace is ready. Sign in to continue.</p> : null}
-                {reset === "1" ? <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">Your password was updated. Sign in to continue.</p> : null}
+                <span className="label">Workspace access</span>
+                <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-brand">
+                  Welcome back
+                </h1>
+                <p className="mt-2 text-sm text-ink-muted">
+                  Sign in to manage employee records and sponsor reporting duties.
+                </p>
+                {registered === "1" ? (
+                  <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">
+                    Your workspace is ready. Sign in to continue.
+                  </p>
+                ) : null}
+                {reset === "1" ? (
+                  <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">
+                    Your password was updated. Sign in to continue.
+                  </p>
+                ) : null}
               </div>
 
               {isDemoDeployment() ? (
                 <div className="rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
-                  <p className="font-semibold">Public demo workspace</p>
-                  <p className="mt-1">Sign-in is disabled in this preview. No account or real records are connected.</p>
-                  <a className="btn-primary mt-4 inline-block" href="/dashboard">Open demo workspace</a>
+                  <p className="font-semibold">Interactive demo workspace</p>
+                  <p className="mt-1">
+                    Sign-in is bypassed in this local demo. Explore and edit sample employees, salaries, RTW checks, and reporting duties freely.
+                  </p>
+                  <Link className="btn-primary mt-4 inline-flex" href="/dashboard">
+                    Open demo workspace
+                  </Link>
                 </div>
-              ) : <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />}
+              ) : (
+                <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />
+              )}
+
+              <p className="mt-6 text-center text-sm text-ink-muted">
+                New to Vince AI Workforce?{" "}
+                <Link href="/signup" className="font-semibold text-ink-brand hover:underline">
+                  Create workspace
+                </Link>
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="relative hidden overflow-hidden bg-ink lg:flex lg:items-center lg:justify-center">
-          <div className="relative z-10 w-full max-w-[520px] px-10 text-center text-white">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-white/8 ring-1 ring-white/15 backdrop-blur-md">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-white/15 to-white/5 text-2xl font-black">V</div>
+        <section className="hidden flex-col justify-between bg-grad-brand text-white lg:flex">
+          <div className="flex flex-1 items-center justify-center px-10 py-12">
+            <div className="w-full max-w-[460px] text-center">
+              <Image
+                src="/brand-assets/svg/workforce-app-icon.svg"
+                alt="Vince AI Workforce"
+                width={72}
+                height={72}
+                className="mx-auto h-18 w-18 rounded-xl border border-white/15 shadow-lg"
+              />
+
+              <div className="mt-7 text-3xl font-extrabold tracking-tight">Vince AI Workforce</div>
+              <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-silver-brand">
+                One employee record · Three regulators
+              </div>
+
+              <p className="mt-6 text-base leading-7 text-silver-light">
+                Keep HR operations, right-to-work checks and UKVI sponsor duties aligned in one secure portal.
+              </p>
+
+              <p className="mt-8 text-sm text-silver-brand">
+                Need help?{" "}
+                <a className="text-white underline hover:text-silver-light" href="mailto:support@vinceai.co.uk">
+                  support@vinceai.co.uk
+                </a>
+              </p>
             </div>
-
-            <div className="mt-8 text-4xl font-black tracking-[-0.06em]">VinceAI</div>
-            <div className="mt-3 text-sm uppercase tracking-[0.22em] text-silver">Compliance in one place</div>
-
-            <div className="mt-8 text-2xl font-semibold tracking-[-0.04em]">
-              UKVI compliance and sponsorship solutions
-            </div>
-
-            <p className="mt-8 text-sm text-white/70">Need help? <a className="underline hover:text-white" href="mailto:support@vinceai.co.uk">support@vinceai.co.uk</a></p>
           </div>
           <SiteFooter dark />
         </section>

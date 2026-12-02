@@ -50,31 +50,49 @@ export interface Plan {
 
 export const PLANS: Record<PlanKey, Plan> = {
   sponsor_essential: {
-    key: "sponsor_essential", module: "sponsor", name: "Bronze",
-    description: "For teams with up to 5 users.",
-    basePence: pence(9500), annualBasePence: pence(25000), meteredUnit: "sponsored_worker",
+    key: "sponsor_essential", module: "sponsor", name: "Essential",
+    description: "For growing sponsors with up to 5 sponsored workers.",
+    basePence: pence(2900), annualBasePence: pence(29000), meteredUnit: "sponsored_worker",
     includedUnits: 5, perUnitPence: pence(0), maxUnits: 5,
     features: [
-      "5 Users", "Unlimited File Uploads", "All basic modules", "Instant Chat Support"
+      "Up to 5 sponsored workers",
+      "Unlimited admin users",
+      "Appendix D record vault",
+      "Right-to-Work & eVisa share code tracking",
+      "Working-day SMS duty reminders",
+      "14-day free trial"
     ],
     stripeBasePriceEnv: "STRIPE_PRICE_SPONSOR_ESSENTIAL_BASE",
     stripeMeteredPriceEnv: "STRIPE_PRICE_SPONSOR_ESSENTIAL_METERED"
   },
   sponsor_growth: {
-    key: "sponsor_growth", module: "sponsor", name: "Silver",
-    description: "For teams with up to 10 users.",
-    basePence: pence(5000), annualBasePence: pence(50000), meteredUnit: "sponsored_worker",
-    includedUnits: 10, perUnitPence: pence(0), maxUnits: 10,
-    features: ["10 Users", "Unlimited File Uploads", "All basic modules", "Instant Chat Support"],
+    key: "sponsor_growth", module: "sponsor", name: "Growth",
+    description: "For active teams with up to 20 sponsored workers.",
+    basePence: pence(5900), annualBasePence: pence(59000), meteredUnit: "sponsored_worker",
+    includedUnits: 20, perUnitPence: pence(0), maxUnits: 20,
+    features: [
+      "Up to 20 sponsored workers",
+      "Everything in Essential",
+      "Salary vs CoS divergence alerts",
+      "10-day absence threshold tracking",
+      "Structured audit & SMS reference history",
+      "Priority UK product support"
+    ],
     stripeBasePriceEnv: "STRIPE_PRICE_SPONSOR_GROWTH_BASE",
     stripeMeteredPriceEnv: "STRIPE_PRICE_SPONSOR_GROWTH_METERED"
   },
   sponsor_scale: {
-    key: "sponsor_scale", module: "sponsor", name: "Gold",
-    description: "For teams with up to 20 users.",
-    basePence: pence(7500), annualBasePence: pence(75000), meteredUnit: "sponsored_worker",
-    includedUnits: 20, perUnitPence: pence(0), maxUnits: 20,
-    features: ["20 Users", "Unlimited File Uploads", "All basic modules", "Instant Chat Support"],
+    key: "sponsor_scale", module: "sponsor", name: "Scale",
+    description: "For larger sponsors with 21 to 50+ workers.",
+    basePence: pence(9900), annualBasePence: pence(99000), meteredUnit: "sponsored_worker",
+    includedUnits: 50, perUnitPence: pence(200), maxUnits: null,
+    features: [
+      "50 sponsored workers included (£2/extra active worker)",
+      "Everything in Growth",
+      "Multi-employer & multi-licence records",
+      "Billed on active workers, never peak headcount",
+      "Dedicated UK account support"
+    ],
     stripeBasePriceEnv: "STRIPE_PRICE_SPONSOR_SCALE_BASE",
     stripeMeteredPriceEnv: "STRIPE_PRICE_SPONSOR_SCALE_METERED"
   },

@@ -1,346 +1,392 @@
-import { SiteFooter } from "@/components/SiteFooter";
-
-const navItems = [
-  { label: "About", href: "#about" },
-  { label: "Features", href: "#features" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" }
-];
-
-const featureCards = [
-  {
-    title: "One employee record",
-    description:
-      "Keep personal details, right-to-work checks, documents and job data in one source of truth for every compliance duty.",
-    accent: "bg-surface-alt text-ink"
-  },
-  {
-    title: "Automated duty tracking",
-    description:
-      "Receive working-day alerts before visa, passport, RTW and CoS deadlines expire so nothing slips through the gaps.",
-    accent: "bg-sky-100 text-sky-700"
-  },
-  {
-    title: "Sponsor-first workflows",
-    description:
-      "Support onboarding, document collection, verification and sponsor reporting through a simple, auditable process.",
-    accent: "bg-emerald-100 text-emerald-700"
-  },
-  {
-    title: "Payroll-ready data",
-    description:
-      "Report the same employee record to HR, sponsor compliance and payroll without duplicating the employee record in separate tools.",
-    accent: "bg-amber-100 text-amber-700"
-  }
-];
-
-const moduleCards = [
-  {
-    name: "Vince Sponsor",
-    title: "UKVI compliance",
-    description: "Track funded workers, duties, CoS changes, document expiry and sponsor reporting obligations in one place.",
-    badge: "Sponsor"
-  },
-  {
-    name: "Vince People",
-    title: "HR operations",
-    description: "Manage onboarding, leave, tasks, policies and employee records with a clear compliance view.",
-    badge: "People"
-  },
-  {
-    name: "Vince Payroll",
-    title: "Payroll readiness",
-    description: "Prepare payroll-ready employee data, payslips and working-time reporting for a future-ready workforce engine.",
-    badge: "Payroll"
-  }
-];
-
-const steps = [
-  "Register your organisation",
-  "Add employees and documents",
-  "Run right-to-work and compliance checks",
-  "Automate alerts and reporting duties"
-];
-
-const testimonials = [
-  {
-    quote:
-      "Very good service and very helpful. Easy to contact. Excellent HR system for UK-based sponsors.",
-    author: "Vithunan Ragulan",
-    role: "CEO"
-  },
-  {
-    quote:
-      "We now have a clear view of our employee lifecycle and compliance milestones without duplicating records across tools.",
-    author: "Mohammed Amil Kolsawala",
-    role: "Immigration Lawyer"
-  },
-  {
-    quote:
-      "The system is easy to use and the alerts help our team prevent compliance issues before they become costly problems.",
-    author: "Feroz Shaik",
-    role: "Director"
-  }
-];
+import Link from "next/link";
+import Image from "next/image";
+import { getBillingRules, getImmigrationRules } from "@vw/rules";
+import { PricingCards } from "@/components/PricingCards";
+import { SiteHeader } from "@/components/landing/SiteHeader";
+import { InteractiveDashboardPreview } from "@/components/landing/InteractiveDashboardPreview";
+import { AutomationShowcase } from "@/components/landing/AutomationShowcase";
+import { OnboardingWorkflowShowcase } from "@/components/landing/OnboardingWorkflowShowcase";
+import { RolesAndCapabilities } from "@/components/landing/RolesAndCapabilities";
+import { FaqAccordion } from "@/components/landing/FaqAccordion";
+import { MarketingFooter } from "@/components/landing/MarketingFooter";
 
 export default function HomePage() {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const immigration = getImmigrationRules(todayIso);
+  const billing = getBillingRules(todayIso);
+
+  const reportingDays = immigration.ukviReportingWorkingDays.value;
+  const vatRate = billing.ukVatRateBasisPoints.value / 100;
+  const noticeDays = billing.consumerPriceNoticeDays.value;
+
+  const pillars = [
+    {
+      num: "1",
+      title: "Manage",
+      summary:
+        "Keep every employee profile, contract, right-to-work check, and sponsorship file in one shared workspace."
+    },
+    {
+      num: "2",
+      title: "Track",
+      summary:
+        "Monitor leave, attendance, salary alignment against Certificates of Sponsorship, and open reporting duties."
+    },
+    {
+      num: "3",
+      title: "Alert",
+      summary:
+        "Receive advance working-day reminders before visas, passports, right-to-work follow-ups, or SMS deadlines lapse."
+    }
+  ];
+
+  const guarantees = [
+    {
+      title: "Access Anywhere",
+      description: "Manage your workforce and sponsor records securely from any UK or overseas browser."
+    },
+    {
+      title: "UK-Ready Security",
+      description: "Strict company data separation, two-factor authentication, and immutable check history."
+    },
+    {
+      title: "Fair Active Billing",
+      description: `Transparent pricing with unlimited admin users and ${noticeDays} days' notice on any price update.`
+    },
+    {
+      title: "UK Product Support",
+      description: "Help with setup, billing and workspace questions from our UK team (software support only, not legal or immigration advice)."
+    }
+  ];
+
+  const faqItems = [
+    {
+      question: "How does Vince AI Workforce work?",
+      answer:
+        "It connects HR records and UKVI sponsor duties over one shared employee profile. When a salary, work location, absence, or visa detail changes, Vince AI checks what needs attention and calculates your working-day deadline automatically."
+    },
+    {
+      question: "Is Vince AI Workforce connected to UKVCAS (TLScontact)?",
+      answer:
+        "No. UKVCAS (operated by TLScontact on GOV.UK) is the official service individual visa applicants use for in-country biometrics and document enrolment. Vince AI Workforce is the employer HR and UKVI sponsor compliance platform used to manage sponsored workers, right-to-work checks, and reporting duties."
+    },
+    {
+      question: "Does Vince AI submit reports directly to the Home Office?",
+      answer:
+        "No. There is no public Home Office Sponsor Management System (SMS) API, so Vince AI Workforce does not submit directly to the Home Office. Instead, we compute the working-day deadline, prepare the details your Key Personnel need to file in SMS, and store your submission reference for audit inspection."
+    },
+    {
+      question: "How is our company and employee data secured?",
+      answer:
+        "Every organisation's records are strictly isolated. Passwords use strong encryption, privileged accounts support authenticator-app MFA, and right-to-work check history is preserved rather than overwritten."
+    },
+    {
+      question: "How does pricing and billing work?",
+      answer:
+        `All plans start with a 14-day free trial and include unlimited admin users. Prices exclude ${vatRate}% UK VAT (reverse charge applies for verified non-UK businesses). You are billed on active sponsored workers, never peak headcount.`
+    },
+    {
+      question: "Can we cancel or export our records?",
+      answer:
+        "Yes. There are no setup fees or exit penalties. You can manage or cancel your subscription from Billing Settings or email support@vinceai.co.uk, and request an export of your organisation's records prior to closure."
+    }
+  ];
+
   return (
-    <main className="bg-surface-alt text-ink">
-      <header className="bg-ink text-white">
-        <div className="border-b border-white/10 bg-white/5 px-6 py-2 text-center text-[11px] font-medium tracking-[0.12em] text-silver">
-          UK workforce records, sponsor duties and HR operations in one place
-        </div>
-        <div className="mx-auto max-w-[1200px] px-6 py-4">
-          <nav className="flex items-center justify-between gap-4">
-            <BrandMark dark />
+    <div className="min-h-screen bg-surface-warm text-ink-brand">
+      <SiteHeader />
 
-            <div className="hidden items-center gap-8 text-sm text-slate-200 md:flex">
-              {navItems.map((item) => (
-                <a key={item.label} href={item.href} className="transition hover:text-white">
-                  {item.label}
-                </a>
-              ))}
-            </div>
+      {/* 1. Hero + Interactive Workspace Preview */}
+      <section className="bg-grad-brand pb-28 pt-14 text-white sm:pb-36 sm:pt-20">
+        <div className="mx-auto max-w-content px-5 text-center sm:px-6">
+          <div className="mx-auto max-w-[780px]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-silver-brand">
+              UK Sponsor Licence &amp; HR Compliance
+            </p>
 
-            <div className="flex items-center gap-3">
-              <a href="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-white/90 transition hover:text-white md:inline-flex">
-                Login
-              </a>
-              <a
-                href="/pricing"
-                className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-alt"
-              >
-                Register Now
-              </a>
-            </div>
-          </nav>
-        </div>
-      </header>
-
-      <section className="bg-ink text-white">
-        <div className="mx-auto max-w-[1100px] px-6 pb-16 pt-14 text-center md:pb-20 md:pt-20">
-          <div className="mx-auto max-w-[820px]">
-            <span className="inline-flex items-center rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.17em] text-silver">
-              HR + Sponsor compliance
-            </span>
-            <h1 className="mt-6 text-4xl font-black tracking-[-0.07em] sm:text-5xl lg:text-7xl">
-              A clearer way to manage your workforce.
+            <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl lg:text-[60px] lg:leading-[1.08]">
+              UK Sponsor Licence Compliance Software
             </h1>
-            <p className="mx-auto mt-5 max-w-[650px] text-base leading-7 text-slate-200 md:text-lg">
-              VinceAI brings employee records, sponsor compliance and everyday people operations into one secure workspace for UK employers.
+
+            <p className="mx-auto mt-5 max-w-[60ch] text-base leading-7 text-silver-light sm:text-lg">
+              Manage sponsored employees, right-to-work checks, and HR records on one shared system—built for UK employers who want audit-ready clarity without per-seat penalties.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <a href="/pricing" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-surface-alt">
-                Start free trial
+              <Link
+                href="/signup"
+                className="btn-pill bg-white text-ink-brand shadow-lg hover:bg-silver-light"
+              >
+                Start 14-day free trial
+              </Link>
+              <a
+                href="#how-it-works"
+                className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-medium text-silver-light transition hover:text-white hover:underline"
+              >
+                See how it works →
               </a>
-              <a href="#features" className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-                Explore features
-              </a>
-            </div>
-
-            <div className="mx-auto mt-10 grid max-w-[560px] grid-cols-3 gap-4 text-left">
-              {[
-                ["300+", "Satisfied customers"],
-                ["5+", "Immigration advisors"],
-                ["24x7", "Access anywhere"]
-              ].map(([value, label]) => (
-                <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
-                  <div className="text-2xl font-black text-white">{value}</div>
-                  <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-300">{label}</div>
-                </div>
-              ))}
             </div>
           </div>
 
-          <div className="relative mx-auto mt-14 max-w-[900px] text-left">
-            <div className="rounded-[32px] border border-white/10 bg-white/5 p-5 shadow-[0_30px_70px_rgba(8,9,20,0.35)] backdrop-blur-sm">
-              <div className="rounded-[24px] bg-[#F4F5F7] p-4 text-slate-900">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                  <div>
-                    <div className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Overview</div>
-                    <div className="mt-2 text-2xl font-black tracking-[-0.04em]">Dashboard</div>
-                  </div>
-                  <div className="rounded-full bg-state-okBg px-2.5 py-1 text-xs font-semibold text-state-ok">Live</div>
-                </div>
-
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {[
-                    ["Employees", "1"],
-                    ["Sponsored", "1"],
-                    ["Visa expiry", "0"],
-                    ["RTW expiry", "0"]
-                  ].map(([label, value]) => (
-                    <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
-                      <div className="text-[11px] uppercase tracking-[0.17em] text-slate-500">{label}</div>
-                      <div className="mt-3 text-3xl font-black tracking-[-0.05em]">{value}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-semibold text-slate-800">Compliance tasks</div>
-                    <div className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700">
-                      3 due
-                    </div>
-                  </div>
-                  <div className="mt-4 space-y-3 text-sm text-slate-700">
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
-                      <span>RTW follow-up</span>
-                      <span className="font-semibold text-orange-600">Due today</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
-                      <span>Visa renewal</span>
-                      <span className="font-semibold text-state-warn">3 days</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
-                      <span>CoS change review</span>
-                      <span className="font-semibold text-emerald-600">On track</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <InteractiveDashboardPreview reportingWorkingDays={reportingDays} />
         </div>
       </section>
 
-      <section id="about" className="mx-auto max-w-[1200px] px-6 py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">What is VinceAI?</p>
-          <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">
-            Built to manage sponsored employees without the spreadsheet chaos.
-          </h2>
-          <p className="mt-5 text-lg leading-8 text-slate-600">
-            VinceAI helps businesses manage the employee lifecycle from onboarding to offboarding, maintain records, track key dates and keep sponsor compliance simple and auditable.
-          </p>
-        </div>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-          {featureCards.map((feature) => (
-            <div key={feature.title} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${feature.accent}`}>
-                <span className="text-lg font-bold">✓</span>
+      {/* 2. Floating 4-Column Product Proof Bar */}
+      <section className="relative z-10 mx-auto -mt-14 max-w-content px-5 sm:px-6" aria-label="Platform highlights">
+        <div className="grid grid-cols-2 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/15 bg-ink-brand text-white shadow-elevated lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {[
+            { value: "1 record", label: "Shared HR & sponsor file" },
+            { value: `${reportingDays} days`, label: "Working-day SMS tracking" },
+            { value: "4 nations", label: "UK bank holiday calendars" },
+            { value: "£0 / seat", label: "Unlimited admin users" }
+          ].map((stat) => (
+            <div key={stat.label} className="px-6 py-7 text-center">
+              <div className="text-2xl font-extrabold tracking-tight text-white tabular sm:text-3xl">
+                {stat.value}
               </div>
-              <h3 className="mt-5 text-xl font-bold tracking-[-0.04em] text-slate-900">{feature.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{feature.description}</p>
+              <div className="mt-1.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-silver-brand">
+                {stat.label}
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section id="features" className="bg-slate-950 py-20 text-white">
-        <div className="mx-auto max-w-[1200px] px-6">
+      {/* 3. Automate UKVI Sponsor Licence Compliance */}
+      <section id="features" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
+        <AutomationShowcase />
+      </section>
+
+      {/* 4. What is Vince AI Workforce? + 3 Pillars */}
+      <section id="about" className="border-y border-edge bg-surface py-20 lg:py-28">
+        <div className="mx-auto max-w-content px-5 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-silver">Platform features</p>
-            <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Built for the full workforce lifecycle.</h2>
+            <span className="label">What is Vince AI Workforce?</span>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
+              One employee record for HR and sponsor compliance
+            </h2>
+            <p className="mt-5 text-base leading-7 text-ink-muted sm:text-[17px]">
+              Most compliance gaps happen between disconnected HR spreadsheets and sponsor licence trackers. Vince AI Workforce unites employee onboarding, right-to-work checks, leave, and UKVI reporting duties on a single shared record.
+            </p>
           </div>
 
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {moduleCards.map((module) => (
-              <div key={module.name} className="rounded-[28px] border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-                <span className="inline-flex rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-silver">
-                  {module.badge}
+          <div className="mt-14 grid gap-6 md:grid-cols-3">
+            {pillars.map((pillar) => (
+              <div
+                key={pillar.num}
+                className="rounded-xl border border-edge bg-surface-sunk p-7 transition hover:border-edge-strong hover:bg-surface hover:shadow-md"
+              >
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-pill bg-ink-brand text-sm font-bold text-white">
+                  {pillar.num}
                 </span>
-                <h3 className="mt-5 text-2xl font-bold tracking-[-0.04em]">{module.name}</h3>
-                <p className="mt-2 text-sm font-medium text-slate-300">{module.title}</p>
-                <p className="mt-4 text-sm leading-6 text-slate-300">{module.description}</p>
+                <h3 className="mt-5 text-xl font-extrabold tracking-tight text-ink-brand">
+                  {pillar.title}
+                </h3>
+                <p className="mt-2.5 text-[15px] leading-7 text-ink-muted">{pillar.summary}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1200px] px-6 py-20">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">How it works</p>
-            <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">
-              Step-by-step onboarding, tracking and compliance monitoring.
+      {/* 5. Guided 4-Step Onboarding & Compliance Workflow */}
+      <section id="how-it-works" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
+        <OnboardingWorkflowShowcase />
+      </section>
+
+      {/* 6. Simple Licensing & 4 Guarantees */}
+      <section className="border-y border-edge bg-surface py-20 lg:py-28">
+        <div className="mx-auto max-w-content px-5 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="label">Why employers choose Vince AI</span>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
+              Simple licensing designed to grow with your team
             </h2>
-            <div className="mt-8 space-y-4">
-              {steps.map((step, index) => (
-                <div key={step} className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink font-bold text-white">
-                    {index + 1}
-                  </div>
-                  <div className="text-base font-medium text-slate-800">{step}</div>
-                </div>
-              ))}
-            </div>
+            <p className="mt-4 text-base leading-7 text-ink-muted">
+              No per-admin user surcharges, no hidden setup charges, and no peak-headcount billing traps.
+            </p>
           </div>
 
-          <div className="rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl bg-surface-alt p-5">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Onboard</div>
-                <div className="mt-4 text-xl font-black tracking-[-0.04em] text-slate-900">Collect documents</div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">Gather mandatory information in one place and keep all supporting evidence attached to the employee record.</p>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {guarantees.map((item) => (
+              <div key={item.title} className="rounded-xl border border-edge bg-surface-sunk p-6">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-edge bg-surface">
+                  <Image
+                    src="/brand-assets/svg/workforce-mark.svg"
+                    alt=""
+                    width={22}
+                    height={22}
+                    className="h-5 w-5"
+                  />
+                </div>
+                <h3 className="mt-5 text-[17px] font-bold tracking-tight text-ink-brand">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-[14px] leading-6 text-ink-muted">{item.description}</p>
               </div>
-              <div className="rounded-2xl bg-sky-50 p-5">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-sky-700">Verify</div>
-                <div className="mt-4 text-xl font-black tracking-[-0.04em] text-slate-900">Right-to-work checks</div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">Record outcomes, flag reminders and keep compliance evidence available for future review.</p>
-              </div>
-              <div className="rounded-2xl bg-emerald-50 p-5 md:col-span-2">
-                <div className="text-[11px] uppercase tracking-[0.18em] text-emerald-700">Monitoring</div>
-                <div className="mt-4 text-xl font-black tracking-[-0.04em] text-slate-900">Stay ahead of key dates</div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">Get alerts on visa, passport, RTW and CoS expiry so staff can act before a deadline becomes a compliance risk.</p>
-              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Roles, Capabilities & UK Market Benchmark Comparison */}
+      <section id="compare" className="bg-surface py-20 lg:py-28">
+        <div className="mx-auto max-w-content px-5 sm:px-6">
+          <RolesAndCapabilities />
+
+          <div className="mt-20 rounded-xl border border-edge bg-surface-warm p-6 sm:p-10">
+            <div className="max-w-2xl">
+              <span className="label">UK market comparison</span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink-brand sm:text-3xl">
+                How Vince AI compares across UK sponsor software
+              </h2>
+              <p className="mt-3 text-[15px] leading-7 text-ink-muted">
+                Many UK portals either cap total admin users or gate pricing behind £100+/month sales calls. Vince AI publishes clear pricing with unlimited admin seats.
+              </p>
+            </div>
+
+            <div className="mt-8 overflow-x-auto rounded-lg border border-edge bg-surface">
+              <table className="w-full min-w-[680px] text-left text-[14px]">
+                <thead className="bg-surface-sunk">
+                  <tr>
+                    <th className="px-5 py-3.5 label">Capability</th>
+                    <th className="px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-brand">
+                      Vince AI Workforce
+                    </th>
+                    <th className="px-5 py-3.5 label">Per-Seat / Budget Portals</th>
+                    <th className="px-5 py-3.5 label">Legacy Quote-Only Suites</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-edge">
+                  {[
+                    [
+                      "Entry pricing",
+                      "From £29/mo ex-VAT (published)",
+                      "£25–£75/mo, capped at 5–20 users",
+                      "Typically £100+/mo or quote-only"
+                    ],
+                    [
+                      "Admin & Key Personnel seats",
+                      "Unlimited on every plan",
+                      "Counted inside total user cap",
+                      "Extra per-seat or advisory fees"
+                    ],
+                    [
+                      "Peak headcount billing",
+                      "Never — active workers only",
+                      "Fixed tier limits",
+                      "Annual band lock-ins"
+                    ],
+                    [
+                      "HR + Sponsor shared record",
+                      "Salary & absence checks synced",
+                      "Separate tracking tabs",
+                      "Often split across modules"
+                    ],
+                    [
+                      "UK 4-nation working-day clock",
+                      "Built in (EW / SCT / NI)",
+                      "Manual calendar reminders",
+                      "Generic date reminders"
+                    ]
+                  ].map(([feature, vince, budget, legacy]) => (
+                    <tr key={feature}>
+                      <td className="px-5 py-3.5 font-semibold text-ink-brand">{feature}</td>
+                      <td className="px-5 py-3.5 font-semibold text-ink-brand">{vince}</td>
+                      <td className="px-5 py-3.5 text-ink-muted">{budget}</td>
+                      <td className="px-5 py-3.5 text-ink-muted">{legacy}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="pricing" className="bg-ink py-20 text-white">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-silver">Simple pricing</p>
-            <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Plans designed for growing organisations.</h2>
+      {/* 8. Pricing Plans */}
+      <section id="pricing" className="bg-grad-brand py-20 text-white lg:py-28">
+        <div className="mx-auto max-w-content px-5 sm:px-6">
+          <div className="mx-auto mb-10 max-w-2xl text-center">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-silver-brand">
+              Pricing plans
+            </span>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Simple, Transparent UK Pricing
+            </h2>
+            <p className="mt-4 text-base leading-7 text-silver-light">
+              Start with a 14-day free trial. Every plan includes unlimited admin users (prices exclude {vatRate}% UK VAT).
+            </p>
           </div>
 
           <PricingCards dark />
+
+          <p className="mt-8 text-center text-[13.5px] text-silver-brand">
+            No setup fee · No exit charge · Data export available on request
+          </p>
         </div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-[1200px] px-6 py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-muted">Testimonials</p>
-          <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-900 sm:text-4xl">Trusted by employers monitoring real compliance risk.</h2>
+      {/* 9. Frequently Asked Questions + CTA Banner */}
+      <section id="faq" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
+        <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
+          <div>
+            <span className="label">Frequently asked questions</span>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
+              Clear answers before you start
+            </h2>
+            <p className="mt-4 text-base leading-7 text-ink-muted">
+              Have a question about migrating your sponsor records or onboarding your team? Reach us directly at{" "}
+              <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
+                support@vinceai.co.uk
+              </a>
+              .
+            </p>
+          </div>
+
+          <FaqAccordion items={faqItems} />
         </div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-3">
-          {testimonials.map((item) => (
-            <div key={item.author} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="text-lg leading-8 text-slate-700">“{item.quote}”</div>
-              <div className="mt-6 border-t border-slate-200 pt-4">
-                <div className="font-bold text-slate-900">{item.author}</div>
-                <div className="text-sm text-slate-500">{item.role}</div>
+        <div className="mt-20 rounded-xl bg-grad-brand p-8 text-white shadow-elevated sm:p-12">
+          <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+            <div>
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/brand-assets/svg/workforce-app-icon.svg"
+                  alt="Vince AI Workforce"
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 rounded-lg border border-white/15"
+                />
+                <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-silver-brand">
+                  People and AI, working together
+                </span>
               </div>
+              <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Ready to simplify your sponsor licence compliance?
+              </h2>
+              <p className="mt-3 max-w-[55ch] text-base leading-7 text-silver-light">
+                Start your 14-day free trial and replace scattered spreadsheets with one calm, audit-ready workspace.
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <section className="mx-auto max-w-[1200px] px-6 pb-20">
-        <div className="rounded-[32px] bg-ink p-10 text-center text-white shadow-lg">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-silver">Ready to go live</p>
-          <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-4xl">Build a compliant workforce with less admin and more certainty.</h2>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a href="/login" className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-surface-alt">
-              Sign in
-            </a>
-            <a href="/pricing" className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              View plans
-            </a>
+            <div className="flex flex-wrap items-center gap-4 lg:justify-end">
+              <Link href="/signup" className="btn-pill bg-white text-ink-brand hover:bg-silver-light">
+                Start 14-day free trial
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-medium text-silver-light hover:text-white hover:underline"
+              >
+                Sign in →
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      <SiteFooter />
-    </main>
+      <MarketingFooter />
+    </div>
   );
 }
-import { PricingCards } from "@/components/PricingCards";
-import { BrandMark } from "@/components/BrandMark";

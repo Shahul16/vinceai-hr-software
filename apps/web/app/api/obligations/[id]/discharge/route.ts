@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma, recordAudit, scopedEmployerFilter } from "@vw/db";
 import { assertIsoDate, workingDaysBetween, type Nation } from "@vw/workdays";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
+import { isDemoDeployment } from "@/lib/env";
+import { demoDischargeObligation } from "@/lib/demo-store";
 
 export const runtime = "nodejs";
 
@@ -29,6 +31,30 @@ const body = z.object({
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  if (isDemoDeployment()) {
+    const parsed = body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { title: "Validation failed", status: 422, errors: parsed.error.issues },
+        { status: 422 }
+      );
+    }
+    const payload = parsed.data.smsReference
+      ? { smsReference: parsed.data.smsReference }
+      : parsed.data.waivedReason
+        ? { waivedReason: parsed.data.waivedReason }
+        : {};
+    const result = demoDischargeObligation(id, payload);
+    if (result === "not_found") return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    if (result === "conflict") {
+      return NextResponse.json(
+        { title: "Already closed", status: 409, detail: "This duty was already closed." },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({ id, ...result });
+  }
 
   const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);

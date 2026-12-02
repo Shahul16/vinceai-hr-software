@@ -15,6 +15,8 @@
     "db:generate": "pnpm --filter @vw/db exec prisma generate",
     "db:migrate": "pnpm --filter @vw/db exec prisma migrate dev",
     "db:deploy": "pnpm --filter @vw/db exec prisma migrate deploy",
+    "db:harden": "pnpm --filter @vw/db exec prisma db execute --file prisma/sql/hardening.sql --schema prisma/schema.prisma",
+    "db:status": "pnpm --filter @vw/db exec prisma migrate status",
     "db:studio": "pnpm --filter @vw/db exec prisma studio",
     "db:seed": "pnpm --filter @vw/db exec tsx prisma/seed.ts",
     "stripe:listen": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",

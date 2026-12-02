@@ -25,20 +25,25 @@ STRIPE_SECRET_KEY=sk_test_...
 STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-## 3. Database
+## 3. Database (Supabase / PostgreSQL)
+
+For **Supabase** (`project_ref=fttzrpdflrgkgufzwzkb`), configure both connection strings in `.env`:
+
+- `DATABASE_URL`: Supavisor **Transaction Pooler** (port `6543`, `?pgbouncer=true&connection_limit=1&sslmode=require`)
+- `DIRECT_DATABASE_URL`: Supavisor **Session / Direct** connection (port `5432`, `?sslmode=require`) — required for Prisma migrations
 
 ```bash
 pnpm db:generate
-pnpm db:migrate
+pnpm db:deploy
 ```
 
-Then apply the hardening SQL. **This is not optional** — it makes the audit
-log insert-only, makes right-to-work checks and immigration documents
-append-only, and enables Row Level Security:
+Then verify or re-apply the hardening SQL (makes audit logs insert-only, right-to-work & immigration documents append-only, enables RLS on all 24 tables, and revokes Supabase `anon`/`authenticated` Data API privileges):
 
 ```bash
-psql "$DATABASE_URL" -f packages/db/prisma/sql/hardening.sql
+pnpm db:harden
 ```
+
+To use the **Supabase MCP server** in Antigravity (`~/.gemini/antigravity/mcp_config.json`), restart Antigravity and complete the browser OAuth prompt.
 
 ## 4. Stripe
 

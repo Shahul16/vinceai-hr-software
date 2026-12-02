@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { PasswordField } from "./PasswordField";
 
 export function SignupForm({ planKey }: { planKey?: string }) {
@@ -45,6 +46,12 @@ export function SignupForm({ planKey }: { planKey?: string }) {
       <label className="text-[12px] font-medium">Password<span className="mt-1.5 block"><PasswordField id="signup-password" value={form.password} onChange={(value) => update("password", value)} autoComplete="new-password" minLength={12} /></span><span className="mt-1 block text-[11px] font-normal text-slate-500">Use at least 12 characters.</span></label>
       {error ? <p className="rounded-md bg-state-criticalBg px-3 py-2 text-[12.5px] text-state-critical" role="alert">{error}</p> : null}
       <button className="btn-primary mt-1 w-full" disabled={busy} type="submit">{busy ? "Creating workspace…" : "Create workspace"}</button>
+      <p className="text-center text-[12px] leading-5 text-ink-muted">
+        By creating a workspace, you agree to our{" "}
+        <Link href="/terms" className="font-medium text-ink-brand underline">Terms of Service</Link>
+        {" "}and{" "}
+        <Link href="/privacy" className="font-medium text-ink-brand underline">Privacy Notice</Link>.
+      </p>
     </form>
   );
 }

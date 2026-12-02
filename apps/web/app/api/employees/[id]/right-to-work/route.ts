@@ -4,6 +4,8 @@ import { assertEmployeeInScope } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { recordRightToWorkCheck } from "@/lib/right-to-work-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
+import { isDemoDeployment } from "@/lib/env";
+import { demoRecordRightToWork } from "@/lib/demo-store";
 
 export const runtime = "nodejs";
 
@@ -22,6 +24,35 @@ const body = z.object({
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  if (isDemoDeployment()) {
+    const parsed = body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { title: "Validation failed", status: 422, errors: parsed.error.issues },
+        { status: 422 }
+      );
+    }
+    const { supersedesId: _s, ...input } = parsed.data;
+    const result = demoRecordRightToWork(id, {
+      method: input.method,
+      performedOn: assertIsoDate(input.performedOn),
+      outcome: input.outcome,
+      listType: input.listType,
+      statusExpiresOn: input.statusExpiresOn ? assertIsoDate(input.statusExpiresOn) : null,
+      shareCodeLast4: input.shareCodeLast4,
+      evidenceKeys: input.evidenceKeys
+    });
+    if (!result) return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    return NextResponse.json({
+      id: result.id,
+      excuse: result.assessment.excuse,
+      excuseExpiresOn: result.assessment.excuseExpiresOn,
+      followUpDueOn: result.assessment.followUpDueOn,
+      retainUntil: result.assessment.retainUntil,
+      warnings: result.assessment.warnings
+    });
+  }
 
   const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);

@@ -5,6 +5,8 @@ import { assertEmployeeInScope, prisma } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
+import { isDemoDeployment } from "@/lib/env";
+import { demoChangeSalary } from "@/lib/demo-store";
 
 export const runtime = "nodejs";
 
@@ -27,6 +29,31 @@ const body = z.object({
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  if (isDemoDeployment()) {
+    const parsed = body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { type: "about:blank", title: "Validation failed", status: 422, errors: parsed.error.issues },
+        { status: 422 }
+      );
+    }
+    const demo = demoChangeSalary(id, parsed.data.newAnnualSalaryPounds, parsed.data.effectiveDate);
+    if (!demo) return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    return NextResponse.json({
+      employeeId: id,
+      fromPence: demo.fromPence,
+      toPence: demo.toPence,
+      obligationsCreated: demo.obligationsCreated.map((o) => ({
+        ruleId: o.ruleId,
+        title: o.title,
+        dueOn: o.dueOn,
+        workingDaysAllowed: o.workingDaysAllowed,
+        action: o.action,
+        trace: o.trace
+      }))
+    });
+  }
 
   const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);

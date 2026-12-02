@@ -1,26 +1,49 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-font-smoothing: antialiased; }
-  body { @apply bg-surface-alt text-ink font-sans text-sm; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-surface-warm text-ink-brand font-sans text-[15px] leading-relaxed;
+  }
   /* Money and dates line up in columns. Non-negotiable in a compliance UI. */
   .tabular { font-variant-numeric: tabular-nums; }
-  :focus-visible { @apply outline-none ring-2 ring-ink ring-offset-2; }
+  :focus-visible { @apply outline-none ring-2 ring-ink-brand ring-offset-2; }
 }
 
 @layer components {
-  .card { @apply bg-surface border border-edge rounded-md; }
-  .pill { @apply inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-pill; }
+  .card { @apply bg-surface border border-edge rounded-md shadow-xs; }
+  .card-elevated { @apply bg-surface border border-edge rounded-lg shadow-md; }
+  .pill { @apply inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-pill; }
   .pill-ok { @apply pill bg-state-okBg text-state-ok; }
   .pill-warn { @apply pill bg-state-warnBg text-state-warn; }
   .pill-critical { @apply pill bg-state-criticalBg text-state-critical; }
   .pill-info { @apply pill bg-state-infoBg text-state-info; }
   .pill-mute { @apply pill bg-surface-alt text-ink-muted; }
-  .btn { @apply inline-flex items-center justify-center border border-edge-strong rounded-md px-3.5 py-1.5 text-[13px] font-medium bg-surface hover:bg-surface-alt; }
-  .btn-primary { @apply btn bg-ink text-surface border-ink hover:opacity-90; }
-  .label { @apply text-[10px] uppercase tracking-[0.1em] text-ink-muted font-medium; }
-  .asat { @apply font-mono text-[10.5px] text-ink-muted; }
+  .btn {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 border border-edge-strong rounded-md px-4 py-2 text-[13.5px] font-medium bg-surface text-ink-brand transition-colors hover:bg-surface-alt disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 border border-ink-brand rounded-md px-4 py-2 text-[13.5px] font-semibold bg-ink-brand text-surface transition-all hover:bg-ink-soft active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-pill {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill px-6 py-3 text-[14.5px] font-semibold transition-all;
+  }
+  .label { @apply text-[11px] uppercase tracking-[0.1em] text-ink-graphite font-semibold; }
+  .asat { @apply font-mono text-[11px] text-ink-muted; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

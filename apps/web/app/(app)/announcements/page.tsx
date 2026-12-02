@@ -1,14 +1,31 @@
 import { pageContext } from "@/lib/page-auth";
 import { Shell } from "@/components/Shell";
+import { StatePill } from "@/components/StatePill";
+import { AnnouncementsWorkspace } from "@/components/AnnouncementsWorkspace";
+import { isDemoDeployment } from "@/lib/env";
+import { demoListAnnouncements } from "@/lib/demo-store";
 
-export const metadata = { title: "Announcements — VinceAI" };
+export const metadata = { title: "Announcements" };
+export const dynamic = "force-dynamic";
 
 export default async function AnnouncementsPage() {
   const { organisationName } = await pageContext();
+  const items = isDemoDeployment() ? demoListAnnouncements() : [];
+
   return (
     <Shell organisationName={organisationName} current="/announcements">
-      <div className="mb-6 flex items-end justify-between gap-3"><div><p className="label mb-2">Workforce operations</p><h1 className="text-2xl font-semibold tracking-tight">Announcements</h1><p className="mt-1 text-[13px] text-ink-muted">Share clear, auditable updates with your workforce.</p></div><button className="btn-primary" type="button">New announcement</button></div>
-      <div className="card p-10 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-state-infoBg text-state-info">i</div><p className="mt-4 font-semibold">No announcements yet</p><p className="mt-1 text-[13px] text-ink-muted">Create an announcement when your team needs a single source of truth.</p></div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="label mb-2">Workforce operations</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Announcements</h1>
+          <p className="mt-1 text-[13.5px] text-ink-muted">
+            Share clear, auditable policy updates with your workforce.
+          </p>
+        </div>
+        <StatePill state="info">{items.length} published</StatePill>
+      </div>
+
+      <AnnouncementsWorkspace items={items} />
     </Shell>
   );
 }
