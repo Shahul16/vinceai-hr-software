@@ -4,7 +4,7 @@ import { assertIsoDate } from "@vw/workdays";
 import {
   buildDraftInvoice, calculateUsage, calculateVat, classifyCustomer,
   currentStep, accessLevel, getPlan, isStructurallyValidUkVatNumber,
-  missingInvoiceFields, planList, recommendPlan, subtotalPence,
+  missingInvoiceFields, planList, recommendPlan, subtotalPence, toBillingEvent,
   type BillableUnit
 } from "./index";
 
@@ -215,5 +215,38 @@ describe("dunning", () => {
 
   it("returns nothing for a date before the failure", () => {
     expect(currentStep("card", d("2026-09-10"), d("2026-09-01"))).toBeNull();
+  });
+});
+
+describe("Stripe webhook parsing", () => {
+  it("defers fulfillment when an async checkout session completes unpaid", () => {
+    const ev = toBillingEvent({
+      type: "checkout.session.completed",
+      data: { object: { id: "cs_test_1", customer: "cus_1", subscription: null, payment_status: "unpaid", metadata: { organisationId: "org_1", planKey: "sponsor_growth" } } }
+    } as never);
+    expect(ev).toEqual({ type: "mandate_pending", customerId: "cus_1", setupIntentId: "cs_test_1" });
+  });
+
+  it("activates subscription on checkout.session.async_payment_succeeded", () => {
+    const ev = toBillingEvent({
+      type: "checkout.session.async_payment_succeeded",
+      data: { object: { id: "cs_test_2", customer: "cus_2", subscription: "sub_2", payment_status: "paid", metadata: { organisationId: "org_2", planKey: "sponsor_scale" } } }
+    } as never);
+    expect(ev).toEqual({
+      type: "subscription_activated",
+      organisationId: "org_2",
+      planKey: "sponsor_scale",
+      subscriptionId: "sub_2",
+      customerId: "cus_2",
+      currentPeriodEnd: 0
+    });
+  });
+
+  it("maps charge.refunded without falling into ignored", () => {
+    const ev = toBillingEvent({
+      type: "charge.refunded",
+      data: { object: { id: "ch_1", amount_refunded: 5900 } }
+    } as never);
+    expect(ev).toEqual({ type: "charge_refunded", chargeId: "ch_1", amountRefundedPence: 5900 });
   });
 });

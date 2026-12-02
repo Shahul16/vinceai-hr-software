@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             Privacy Notice
           </h1>
           <p className="mt-2 text-[14px] text-ink-muted">
-            UK GDPR &amp; Data Protection Act 2018 · Vince AI Ltd
+            UK GDPR &amp; Data Protection Act 2018 · VINCE AI LTD (Company No. 17307271 · 128 City Road, London, EC1V 2NX, United Kingdom)
           </p>
         </div>
 
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-lg font-bold text-ink-brand">1. Data Controller vs. Data Processor roles</h2>
             <p className="mt-2">
-              <strong>Vince AI Ltd</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;) acts as:
+              <strong>VINCE AI LTD</strong> (Company No. 17307271, 128 City Road, London, EC1V 2NX, United Kingdom) (&ldquo;we&rdquo;, &ldquo;us&rdquo;) acts as:
             </p>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>

@@ -45,7 +45,7 @@ const schema = z.object({
   SELLER_VAT_REGISTERED: z.enum(["true", "false"]).default("false"),
   SELLER_VAT_NUMBER: z.string().optional(),
   SELLER_LEGAL_NAME: z.string().default("Vince AI Ltd"),
-  SELLER_ADDRESS: z.string().default(""),
+  SELLER_ADDRESS: z.string().default("128 City Road, London, EC1V 2NX, United Kingdom"),
 
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

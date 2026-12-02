@@ -67,6 +67,9 @@ export function MarketingFooter() {
                 </a>
               </li>
               <li className="text-[13px] text-silver-brand">
+                128 City Road, London, EC1V 2NX, United Kingdom
+              </li>
+              <li className="text-[13px] text-silver-brand">
                 UK-based support · Mon–Fri
               </li>
             </ul>
@@ -74,13 +77,16 @@ export function MarketingFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[12.5px] text-silver-brand sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Vince AI Ltd (United Kingdom). Workforce compliance, clearly tracked.</p>
+          <p>© {new Date().getFullYear()} VINCE AI LTD · Registered in England and Wales (Company No. 17307271).</p>
           <div className="flex flex-wrap items-center gap-5">
             <Link href="/privacy" className="transition hover:text-white hover:underline">
               Privacy Notice
             </Link>
             <Link href="/terms" className="transition hover:text-white hover:underline">
               Terms of Service
+            </Link>
+            <Link href="/terms#refunds" className="transition hover:text-white hover:underline">
+              Refund Policy
             </Link>
           </div>
         </div>

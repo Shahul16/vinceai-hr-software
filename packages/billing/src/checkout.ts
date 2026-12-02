@@ -25,8 +25,10 @@ export interface CheckoutArgs {
   stripeCustomerId: string | null;
   successUrl: string;
   cancelUrl: string;
-  /** Bacs is UK-only. Offer it only when the billing country is GB. */
-  allowBacs: boolean;
+  /** Enable Stripe Tax & tax ID collection only once registered for VAT. */
+  enableAutomaticTax?: boolean;
+  /** Bacs eligibility metadata/context (Stripe dynamic payment methods selects enabled methods). */
+  allowBacs?: boolean;
   trialDays?: number;
 }
 
@@ -40,20 +42,26 @@ export async function createCheckoutSession(args: CheckoutArgs) {
   // never set here. See metering.ts and reportUsage().
   lineItems.push({ price: priceId(plan.stripeMeteredPriceEnv) });
 
-  const methods: Array<"card" | "bacs_debit"> = args.allowBacs ? ["card", "bacs_debit"] : ["card"];
+  // Omit payment_method_types so Stripe dynamically displays eligible payment
+  // methods enabled in the Dashboard (cards, UK Bacs Direct Debit, wallets).
+  // Gate automatic_tax and tax_id_collection on VAT registration status so
+  // pre-registration accounts do not attempt Stripe Tax calls prematurely.
+  const enableTax = args.enableAutomaticTax === true;
 
   // Built up conditionally rather than assigning `undefined`: with
   // exactOptionalPropertyTypes, an explicit undefined is not the same as
   // an absent key, and Stripe rejects the difference.
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
-    payment_method_types: methods,
     line_items: lineItems,
-    // B2B: collect the business name and address for the VAT invoice, and
-    // let the customer supply a VAT number for reverse charge.
+    // B2B: collect the business name and address for compliant UK invoicing.
     billing_address_collection: "required",
-    tax_id_collection: { enabled: true },
-    automatic_tax: { enabled: true },
+    ...(enableTax
+      ? {
+          tax_id_collection: { enabled: true },
+          automatic_tax: { enabled: true }
+        }
+      : {}),
     subscription_data: {
       metadata: { organisationId: args.organisationId, planKey: args.planKey },
       ...(args.trialDays === undefined ? {} : { trial_period_days: args.trialDays })
@@ -61,8 +69,7 @@ export async function createCheckoutSession(args: CheckoutArgs) {
     metadata: { organisationId: args.organisationId, planKey: args.planKey },
     success_url: args.successUrl,
     cancel_url: args.cancelUrl,
-    allow_promotion_codes: true,
-    consent_collection: { terms_of_service: "required" }
+    allow_promotion_codes: true
   };
 
   if (args.stripeCustomerId) {
@@ -71,13 +78,6 @@ export async function createCheckoutSession(args: CheckoutArgs) {
     params.customer_update = { address: "auto", name: "auto" };
   } else {
     params.customer_email = args.customerEmail;
-    params.customer_creation = "always";
-  }
-
-  if (args.allowBacs) {
-    // The Direct Debit Guarantee wording is mandatory when collecting a
-    // Bacs mandate; Stripe renders it from these options at checkout.
-    params.payment_method_options = { bacs_debit: {} };
   }
 
   return s.checkout.sessions.create(params);

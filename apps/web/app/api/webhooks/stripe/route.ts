@@ -113,6 +113,7 @@ export async function POST(req: Request) {
       }
 
       case "dispute_opened":
+      case "charge_refunded":
       case "ignored":
         break;
     }

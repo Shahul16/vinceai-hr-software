@@ -20,6 +20,7 @@ export type BillingEvent =
   | { type: "mandate_pending"; customerId: string; setupIntentId: string }
   | { type: "mandate_failed"; customerId: string; reason: string }
   | { type: "dispute_opened"; chargeId: string; amountPence: number }
+  | { type: "charge_refunded"; chargeId: string; amountRefundedPence: number }
   | { type: "ignored"; stripeType: string };
 
 export function verifyAndParse(rawBody: string | Buffer, signature: string): Stripe.Event {
@@ -32,6 +33,23 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object as Stripe.Checkout.Session;
+      const customerId = typeof s.customer === "string" ? s.customer : (s.customer?.id ?? "");
+      // Delayed-notification methods (such as Bacs Direct Debit) complete checkout
+      // while payment_status is still "unpaid"; wait for async_payment_succeeded.
+      if (s.payment_status === "unpaid" && !s.subscription) {
+        return { type: "mandate_pending", customerId, setupIntentId: s.id };
+      }
+      return {
+        type: "subscription_activated",
+        organisationId: s.metadata?.["organisationId"] ?? "",
+        planKey: s.metadata?.["planKey"] ?? "",
+        subscriptionId: typeof s.subscription === "string" ? s.subscription : (s.subscription?.id ?? ""),
+        customerId,
+        currentPeriodEnd: 0
+      };
+    }
+    case "checkout.session.async_payment_succeeded": {
+      const s = event.data.object as Stripe.Checkout.Session;
       return {
         type: "subscription_activated",
         organisationId: s.metadata?.["organisationId"] ?? "",
@@ -39,6 +57,14 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
         subscriptionId: typeof s.subscription === "string" ? s.subscription : (s.subscription?.id ?? ""),
         customerId: typeof s.customer === "string" ? s.customer : (s.customer?.id ?? ""),
         currentPeriodEnd: 0
+      };
+    }
+    case "checkout.session.async_payment_failed": {
+      const s = event.data.object as Stripe.Checkout.Session;
+      return {
+        type: "mandate_failed",
+        customerId: typeof s.customer === "string" ? s.customer : (s.customer?.id ?? ""),
+        reason: "Async checkout payment failed"
       };
     }
     case "customer.subscription.updated": {
@@ -95,6 +121,10 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
     case "charge.dispute.created": {
       const d = event.data.object as Stripe.Dispute;
       return { type: "dispute_opened", chargeId: typeof d.charge === "string" ? d.charge : d.charge.id, amountPence: d.amount };
+    }
+    case "charge.refunded": {
+      const c = event.data.object as Stripe.Charge;
+      return { type: "charge_refunded", chargeId: c.id, amountRefundedPence: c.amount_refunded };
     }
     default:
       return { type: "ignored", stripeType: event.type };

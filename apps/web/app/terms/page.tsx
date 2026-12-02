@@ -28,7 +28,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-2 text-[14px] text-ink-muted">
-            Governing law: England and Wales · Provider: Vince AI Ltd (United Kingdom)
+            Governing law: England and Wales · Provider: VINCE AI LTD (Company No. 17307271 · 128 City Road, London, EC1V 2NX, United Kingdom)
           </p>
         </div>
 
@@ -36,7 +36,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-bold text-ink-brand">1. Who we are</h2>
             <p className="mt-2">
-              Vince AI Workforce is provided by <strong>Vince AI Ltd</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). These Terms apply to business customers (&ldquo;Customer&rdquo;, &ldquo;you&rdquo;) subscribing to our UK workforce and sponsor record-keeping software. For enquiries, contact{" "}
+              Vince AI Workforce is provided by <strong>VINCE AI LTD</strong> (registered in England and Wales, Company No. 17307271, registered office at 128 City Road, London, EC1V 2NX, United Kingdom) (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). These Terms apply to business customers (&ldquo;Customer&rdquo;, &ldquo;you&rdquo;) subscribing to our UK workforce and sponsor record-keeping software. For enquiries, contact{" "}
               <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
                 support@vinceai.co.uk
               </a>
@@ -62,7 +62,7 @@ export default function TermsPage() {
             <h2 className="text-lg font-bold text-ink-brand">4. Subscriptions, free trial, and VAT</h2>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
-                <strong>Trial and billing:</strong> Eligible self-serve subscriptions start with a 14-day free trial via Stripe. Published plan prices are exclusive of VAT; UK customers are charged {vatRate}% UK VAT (where applicable), and verified non-UK business customers with a valid VAT number are reverse-charged.
+                <strong>Trial and billing:</strong> Eligible self-serve subscriptions start with a 14-day free trial via Stripe. Published plan prices are exclusive of VAT; where VAT applies following UK VAT registration, UK customers are charged {vatRate}% UK VAT and verified non-UK business customers with a valid VAT number are reverse-charged.
               </li>
               <li>
                 <strong>Active-unit metering:</strong> Metered tiers count eligible workers active at the end of the billing period, never peak headcount during the month.
@@ -94,14 +94,29 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section>
-            <h2 className="text-lg font-bold text-ink-brand">7. Cancellation and governing law</h2>
-            <p className="mt-2">
-              There are no exit penalties. You may cancel your subscription through Billing Settings or by emailing{" "}
-              <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
-                support@vinceai.co.uk
-              </a>
-              , and request an export of your organisation&apos;s records prior to account closure. These Terms are governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction.
+          <section id="refunds">
+            <h2 className="text-lg font-bold text-ink-brand">7. Cancellation, refunds, and governing law</h2>
+            <ul className="mt-2 list-disc space-y-2 pl-5">
+              <li>
+                <strong>14-day free trial &amp; no lock-in:</strong> You may cancel before your 14-day trial ends with no charge. There are no setup fees or exit penalties.
+              </li>
+              <li>
+                <strong>Cancelling an active plan:</strong> You may cancel your subscription at any time through Billing Settings or by emailing{" "}
+                <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
+                  support@vinceai.co.uk
+                </a>
+                . Access continues until the end of your current paid billing period, and you can request a full export of your organisation&apos;s records prior to account closure.
+              </li>
+              <li>
+                <strong>Refund policy:</strong> Verified duplicate payments, billing errors, or unused prepaid annual fees refunded upon material service failure (or within 14 days of initial annual activation where unused) are returned to your original payment method—email{" "}
+                <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
+                  support@vinceai.co.uk
+                </a>{" "}
+                with your invoice reference. Approved refunds are processed within 5 to 10 working days.
+              </li>
+            </ul>
+            <p className="mt-3">
+              These Terms are governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction.
             </p>
           </section>
         </div>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@vw/db";
 import { createCheckoutSession, getPlan, planList } from "@vw/billing";
-import { env } from "@/lib/env";
+import { env, sellerIsVatRegistered } from "@/lib/env";
 import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
@@ -53,8 +53,9 @@ export async function POST(req: Request) {
     planKey: plan.key,
     customerEmail: user.email,
     stripeCustomerId: existing?.stripeCustomerId ?? null,
-    // Bacs Direct Debit is UK-only.
+    // Bacs Direct Debit is UK-only; Stripe Tax applies only once VAT-registered.
     allowBacs: org.countryCode.toUpperCase() === "GB",
+    enableAutomaticTax: sellerIsVatRegistered(),
     successUrl: `${env.APP_URL}/settings/billing?checkout=success`,
     cancelUrl: `${env.APP_URL}/settings/billing?checkout=cancelled`,
     trialDays: 14
