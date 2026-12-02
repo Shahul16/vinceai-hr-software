@@ -29,6 +29,9 @@ importers:
       '@auth/prisma-adapter':
         specifier: ^2.7.2
         version: 2.11.3(@prisma/client@5.22.0(prisma@5.20.0))
+      '@node-rs/argon2':
+        specifier: ^2.2.0
+        version: 2.2.0
       '@types/node':
         specifier: ^22.7.5
         version: 22.20.1

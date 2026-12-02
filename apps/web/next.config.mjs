@@ -10,6 +10,10 @@ export default (phase) => ({
   // `.next` lets one process delete chunks that the other process is serving.
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
 
+  // Ensure Vercel's output file tracer follows monorepo workspace symlinks
+  // in node_modules/.pnpm for native packages such as @node-rs/argon2.
+  outputFileTracingRoot: path.join(webRoot, "../.."),
+
   reactStrictMode: true,
 
   // Workspace packages ship TypeScript source, so Next compiles them.

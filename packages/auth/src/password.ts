@@ -1,5 +1,3 @@
-import { hash, verify } from "@node-rs/argon2";
-
 /**
  * Password hashing.
  *
@@ -17,6 +15,7 @@ const PARAMS = {
 } as const;
 
 export async function hashPassword(plaintext: string): Promise<string> {
+  const { hash } = await import("@node-rs/argon2");
   return hash(plaintext, PARAMS);
 }
 
@@ -27,6 +26,7 @@ export async function hashPassword(plaintext: string): Promise<string> {
  */
 export async function verifyPassword(storedHash: string, plaintext: string): Promise<boolean> {
   try {
+    const { verify } = await import("@node-rs/argon2");
     return await verify(storedHash, plaintext);
   } catch {
     return false;
