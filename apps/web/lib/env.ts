@@ -112,7 +112,9 @@ export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED ==
 
 export const isDemoDeployment = (): boolean =>
   !process.env["DATABASE_URL"] &&
-  (process.env["NODE_ENV"] !== "production" || process.env["VERCEL_ENV"] === "preview");
+  (process.env["NODE_ENV"] !== "production" ||
+    process.env["VERCEL_ENV"] === "preview" ||
+    process.env["ALLOW_PUBLIC_DEMO"] === "true");
 
 /**
  * Called once at server startup. Validates the REAL environment and applies
