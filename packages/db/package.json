@@ -7,6 +7,6 @@
     "build": "prisma generate",
     "harden": "prisma db execute --file prisma/sql/hardening.sql --schema prisma/schema.prisma"
   },
-  "dependencies": { "@prisma/client": "5.20.0", "@vw/core": "workspace:*" },
-  "devDependencies": { "prisma": "5.20.0", "tsx": "^4.19.1" }
+  "dependencies": { "@prisma/client": "5.20.0", "@vw/core": "workspace:*", "prisma": "5.20.0" },
+  "devDependencies": { "tsx": "^4.19.1" }
 }
