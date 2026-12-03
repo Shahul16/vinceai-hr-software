@@ -25,9 +25,9 @@ export function SignupForm({ planKey }: { planKey?: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(form)
       });
-      const data = (await response.json()) as { detail?: string };
+      const data = (await response.json().catch(() => ({}))) as { detail?: string };
       if (!response.ok) {
-        setError(data.detail ?? "We could not create your account. Please check your details.");
+        setError(data.detail ?? `The server returned an error (HTTP ${response.status}). Please try again shortly.`);
         return;
       }
       router.push(`/login?registered=1${planKey ? `&plan=${encodeURIComponent(planKey)}` : ""}`);

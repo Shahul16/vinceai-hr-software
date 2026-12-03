@@ -28,7 +28,7 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
           ...(totpCode ? { totpCode } : {})
         })
       });
-      const data = (await res.json()) as { mfaRequired?: boolean; detail?: string; title?: string };
+      const data = (await res.json().catch(() => ({}))) as { mfaRequired?: boolean; detail?: string; title?: string };
 
       if (res.status === 429) {
         setError(data.detail ?? "Too many attempts. Please wait a moment before trying again.");
@@ -42,7 +42,10 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
         }
         // One message for every credential failure — never reveals whether
         // the account exists.
-        setError(data.detail ?? "Check your email and password and try again.");
+        const fallback = res.status >= 500
+          ? `The server returned an error (HTTP ${res.status}). Please try again shortly.`
+          : "Check your email and password and try again.";
+        setError(data.detail ?? fallback);
         return;
       }
       router.push(`/settings/billing${planKey ? `?plan=${encodeURIComponent(planKey)}` : ""}`);
