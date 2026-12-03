@@ -70,7 +70,7 @@ const BUILD_PLACEHOLDERS: Record<string, string> = {
   AUTH_SECRET: "build-phase-placeholder-not-a-real-secret-32",
   MFA_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   RESEND_API_KEY: "re_buildphase",
-  RESEND_FROM_EMAIL: "VinceAI <noreply@example.test>",
+  RESEND_FROM_EMAIL: "VinceAI Workforce <noreply@wf.vinceai.co.uk>",
   STRIPE_SECRET_KEY: "sk_test_buildphase",
   STRIPE_WEBHOOK_SECRET: "whsec_buildphase",
   STRIPE_PUBLISHABLE_KEY: "pk_test_buildphase"
@@ -112,9 +112,8 @@ export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED ==
 
 export const isDemoDeployment = (): boolean =>
   !process.env["DATABASE_URL"] &&
-  (process.env["NODE_ENV"] !== "production" ||
-    process.env["VERCEL_ENV"] === "preview" ||
-    process.env["ALLOW_PUBLIC_DEMO"] === "true");
+  process.env["NODE_ENV"] !== "production" &&
+  process.env["VERCEL_ENV"] !== "production";
 
 /**
  * Called once at server startup. Validates the REAL environment and applies

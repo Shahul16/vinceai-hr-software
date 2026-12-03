@@ -22,40 +22,40 @@ export default function HomePage() {
   const pillars = [
     {
       num: "1",
-      title: "Manage",
+      title: "Synchronise",
       summary:
-        "Keep every employee profile, contract, right-to-work check, and sponsorship file in one shared workspace."
+        "Maintain one employee and Certificate of Sponsorship ledger so HR updates never drift out of sync with Home Office data."
     },
     {
       num: "2",
-      title: "Track",
+      title: "Calculate",
       summary:
-        "Monitor leave, attendance, salary alignment against Certificates of Sponsorship, and open reporting duties."
+        "Apply England & Wales, Scotland, and Northern Ireland bank holidays automatically to 10-working-day and 20-working-day SMS windows."
     },
     {
       num: "3",
-      title: "Alert",
+      title: "Evidence",
       summary:
-        "Receive advance working-day reminders before visas, passports, right-to-work follow-ups, or SMS deadlines lapse."
+        "Preserve append-only Section 15 Right-to-Work checks, SMS submission references, and one-click Appendix D audit packs."
     }
   ];
 
   const guarantees = [
     {
-      title: "Access Anywhere",
-      description: "Manage your workforce and sponsor records securely from any UK or overseas browser."
+      title: "Zero Per-Seat Admin Tax",
+      description: "Invite directors, Authorising Officers, and HR coordinators at £0 extra per admin user."
     },
     {
-      title: "UK-Ready Security",
-      description: "Strict company data separation, two-factor authentication, and immutable check history."
+      title: "Immutable Audit Ledger",
+      description: "Right-to-Work checks and audit events are append-only — past compliance decisions stay inspectable."
     },
     {
-      title: "Fair Active Billing",
-      description: `Transparent pricing with unlimited admin users and ${noticeDays} days' notice on any price update.`
+      title: "Active-Worker Fair Billing",
+      description: `Clear UK pricing starting from £24/mo ex-VAT with ${noticeDays} days' written notice on updates.`
     },
     {
-      title: "UK Product Support",
-      description: "Help with setup, billing and workspace questions from our UK team (software support only, not legal or immigration advice)."
+      title: "Part of VINCE AI LTD",
+      description: "Built and supported in London by VINCE AI LTD (Company No. 17307271 · software support only, not legal advice)."
     }
   ];
 
@@ -63,32 +63,32 @@ export default function HomePage() {
     {
       question: "How does Vince AI Workforce work?",
       answer:
-        "It connects HR records and UKVI sponsor duties over one shared employee profile. When a salary, work location, absence, or visa detail changes, Vince AI checks what needs attention and calculates your working-day deadline automatically."
+        "It pairs day-to-day UK HR operations with Sponsor Licence compliance on a single database record. Whenever a salary, role title, work location, leaving date, or unauthorised absence is recorded, Vince AI evaluates Home Office Part 3 reporting triggers and starts the exact working-day deadline clock automatically."
     },
     {
-      question: "Is Vince AI Workforce connected to UKVCAS (TLScontact)?",
+      question: "Does Vince AI Workforce give regulated immigration or legal advice?",
       answer:
-        "No. UKVCAS (operated by TLScontact on GOV.UK) is the official service individual visa applicants use for in-country biometrics and document enrolment. Vince AI Workforce is the employer HR and UKVI sponsor compliance platform used to manage sponsored workers, right-to-work checks, and reporting duties."
+        "No. Vince AI Workforce is compliance and record-keeping software operated by VINCE AI LTD. We are not regulated by the Immigration Advice Authority (IAA) or Solicitors Regulation Authority (SRA). Always consult a qualified UK immigration adviser or solicitor where legal judgement is required."
     },
     {
-      question: "Does Vince AI submit reports directly to the Home Office?",
+      question: "Does Vince AI submit reports directly to the Home Office SMS?",
       answer:
-        "No. There is no public Home Office Sponsor Management System (SMS) API, so Vince AI Workforce does not submit directly to the Home Office. Instead, we compute the working-day deadline, prepare the details your Key Personnel need to file in SMS, and store your submission reference for audit inspection."
+        "No. There is no public Home Office Sponsorship Management System (SMS) API, and we are independent of GOV.UK and UKVI. Vince AI detects reportable changes, calculates 10-working-day or 20-working-day deadlines using UK regional bank holidays, and records the SMS confirmation reference entered by your Key Personnel."
     },
     {
-      question: "How is our company and employee data secured?",
+      question: "How does pricing beat traditional UK sponsor portals?",
       answer:
-        "Every organisation's records are strictly isolated. Passwords use strong encryption, privileged accounts support authenticator-app MFA, and right-to-work check history is preserved rather than overwritten."
+        `Plans start at £24/month (up to 5 sponsored workers), £45/month (up to 20 sponsored workers), and £69/month (up to 50 sponsored workers) ex-VAT — undercutting typical £25–£75/month per-seat portals while including unlimited admin seats and a 14-day free trial. Non-UK businesses with a verified VAT number pay ${vatRate === 20 ? "0% (reverse charge)" : "0%"}; UK VAT applies only once VAT registration is active.`
     },
     {
-      question: "How does pricing and billing work?",
+      question: "What security and UK GDPR safeguards are in place?",
       answer:
-        `All plans start with a 14-day free trial and include unlimited admin users. Prices exclude ${vatRate}% UK VAT (reverse charge applies for verified non-UK businesses). You are billed on active sponsored workers, never peak headcount.`
+        "Workspaces are strictly tenant-isolated, passwords use Argon2id hashing, privileged accounts support authenticator MFA, and Right-to-Work verification logs are append-only in line with Section 15 of the Immigration, Asylum and Nationality Act 2006."
     },
     {
-      question: "Can we cancel or export our records?",
+      question: "Can we cancel anytime and export Appendix D inspection packs?",
       answer:
-        "Yes. There are no setup fees or exit penalties. You can manage or cancel your subscription from Billing Settings or email support@vinceai.co.uk, and request an export of your organisation's records prior to closure."
+        "Yes. Every workspace includes instant Appendix D CSV and JSON audit exports at any time, plus self-serve Stripe Customer Portal cancellation with zero lock-in fees or exit charges."
     }
   ];
 
@@ -96,20 +96,20 @@ export default function HomePage() {
     <div className="min-h-screen bg-surface-warm text-ink-brand">
       <SiteHeader />
 
-      {/* 1. Hero + Interactive Workspace Preview */}
+      {/* 1. Hero + Interactive Workspace */}
       <section className="bg-grad-brand pb-28 pt-14 text-white sm:pb-36 sm:pt-20">
         <div className="mx-auto max-w-content px-5 text-center sm:px-6">
-          <div className="mx-auto max-w-[780px]">
+          <div className="mx-auto max-w-[820px]">
             <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-silver-brand">
-              UK Sponsor Licence &amp; HR Compliance
+              By VINCE AI LTD · Built for UK Employers &amp; Key Personnel
             </p>
 
-            <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl lg:text-[60px] lg:leading-[1.08]">
-              UK Sponsor Licence Compliance Software
+            <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl lg:text-[58px] lg:leading-[1.08]">
+              One Shared Ledger for HR Operations &amp; UKVI Sponsor Duties
             </h1>
 
-            <p className="mx-auto mt-5 max-w-[60ch] text-base leading-7 text-silver-light sm:text-lg">
-              Manage sponsored employees, right-to-work checks, and HR records on one shared system—built for UK employers who want audit-ready clarity without per-seat penalties.
+            <p className="mx-auto mt-5 max-w-[62ch] text-base leading-7 text-silver-light sm:text-lg">
+              Connect employee records, Section 15 Right-to-Work checks, and 10-day / 20-day SMS reporting deadlines in one audit-ready portal — starting from £24/month with unlimited admin seats.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -123,7 +123,7 @@ export default function HomePage() {
                 href="#how-it-works"
                 className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-medium text-silver-light transition hover:text-white hover:underline"
               >
-                See how it works →
+                Inspect compliance lifecycle →
               </a>
             </div>
           </div>
@@ -132,14 +132,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Floating 4-Column Product Proof Bar */}
-      <section className="relative z-10 mx-auto -mt-14 max-w-content px-5 sm:px-6" aria-label="Platform highlights">
+      {/* 2. Floating 4-Column Proof Bar */}
+      <section className="relative z-10 mx-auto -mt-14 max-w-content px-5 sm:px-6" aria-label="Platform architecture highlights">
         <div className="grid grid-cols-2 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/15 bg-ink-brand text-white shadow-elevated lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           {[
-            { value: "1 record", label: "Shared HR & sponsor file" },
-            { value: `${reportingDays} days`, label: "Working-day SMS tracking" },
-            { value: "4 nations", label: "UK bank holiday calendars" },
-            { value: "£0 / seat", label: "Unlimited admin users" }
+            { value: "£24 / mo", label: "Lower than £25–£75 portals" },
+            { value: `${reportingDays} / 20d`, label: "Worker & org SMS clocks" },
+            { value: "Appendix D", label: "CSV & JSON inspection packs" },
+            { value: "Unlimited", label: "Admin & Key Personnel seats" }
           ].map((stat) => (
             <div key={stat.label} className="px-6 py-7 text-center">
               <div className="text-2xl font-extrabold tracking-tight text-white tabular sm:text-3xl">
@@ -153,21 +153,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Automate UKVI Sponsor Licence Compliance */}
+      {/* 3. Statutory Rule Engine Showcase */}
       <section id="features" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
         <AutomationShowcase />
       </section>
 
-      {/* 4. What is Vince AI Workforce? + 3 Pillars */}
+      {/* 4. Architecture Pillars */}
       <section id="about" className="border-y border-edge bg-surface py-20 lg:py-28">
         <div className="mx-auto max-w-content px-5 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="label">What is Vince AI Workforce?</span>
+            <span className="label">Why disconnected trackers fail inspections</span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-              One employee record for HR and sponsor compliance
+              Synchronise payroll changes, Right to Work, and sponsor duties automatically
             </h2>
             <p className="mt-5 text-base leading-7 text-ink-muted sm:text-[17px]">
-              Most compliance gaps happen between disconnected HR spreadsheets and sponsor licence trackers. Vince AI Workforce unites employee onboarding, right-to-work checks, leave, and UKVI reporting duties on a single shared record.
+              Compliance breaches rarely come from missing a spreadsheet row — they happen when HR updates salary or site hours without triggering an SMS duty. Vince AI Workforce runs both in a single transaction.
             </p>
           </div>
 
@@ -190,21 +190,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Guided 4-Step Onboarding & Compliance Workflow */}
+      {/* 5. Guided 4-Stage Audit Lifecycle */}
       <section id="how-it-works" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
         <OnboardingWorkflowShowcase />
       </section>
 
-      {/* 6. Simple Licensing & 4 Guarantees */}
+      {/* 6. Commercial & Statutory Guarantees */}
       <section className="border-y border-edge bg-surface py-20 lg:py-28">
         <div className="mx-auto max-w-content px-5 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <span className="label">Why employers choose Vince AI</span>
+            <span className="label">Built for UK corporate governance</span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-              Simple licensing designed to grow with your team
+              Clear software boundaries &amp; transparent pricing
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              No per-admin user surcharges, no hidden setup charges, and no peak-headcount billing traps.
+              No per-seat admin penalties, immutable check logs, and direct B2B clarity backed by VINCE AI LTD.
             </p>
           </div>
 
@@ -230,19 +230,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. Roles, Capabilities & UK Market Benchmark Comparison */}
+      {/* 7. Roles, Capabilities & Market Comparison */}
       <section id="compare" className="bg-surface py-20 lg:py-28">
         <div className="mx-auto max-w-content px-5 sm:px-6">
           <RolesAndCapabilities />
 
           <div className="mt-20 rounded-xl border border-edge bg-surface-warm p-6 sm:p-10">
             <div className="max-w-2xl">
-              <span className="label">UK market comparison</span>
+              <span className="label">UK market benchmark</span>
               <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink-brand sm:text-3xl">
-                How Vince AI compares across UK sponsor software
+                More sponsored capacity at lower cost than per-seat portals
               </h2>
               <p className="mt-3 text-[15px] leading-7 text-ink-muted">
-                Many UK portals either cap total admin users or gate pricing behind £100+/month sales calls. Vince AI publishes clear pricing with unlimited admin seats.
+                Traditional UK sponsor portals charge £25–£75/month for just 5–20 total users (or force quote-only enterprise contracts). Vince AI beats entry and mid-tier market rates while keeping admin seats unlimited.
               </p>
             </div>
 
@@ -254,41 +254,41 @@ export default function HomePage() {
                     <th className="px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-brand">
                       Vince AI Workforce
                     </th>
-                    <th className="px-5 py-3.5 label">Per-Seat / Budget Portals</th>
-                    <th className="px-5 py-3.5 label">Legacy Quote-Only Suites</th>
+                    <th className="px-5 py-3.5 label">Budget Per-User Portals</th>
+                    <th className="px-5 py-3.5 label">Enterprise Quote-Only Suites</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-edge">
                   {[
                     [
-                      "Entry pricing",
-                      "From £29/mo ex-VAT (published)",
-                      "£25–£75/mo, capped at 5–20 users",
-                      "Typically £100+/mo or quote-only"
+                      "Entry & mid pricing",
+                      "£24 / £45 / £69 per month ex-VAT",
+                      "£25 / £50 / £75 per month (capped seats)",
+                      "£100+/mo or opaque sales quotes"
+                    ],
+                    [
+                      "Sponsored capacity included",
+                      "5 / 20 / 50 sponsored workers",
+                      "5 / 10 / 20 total users (incl. admins)",
+                      "Fixed annual band lock-ins"
                     ],
                     [
                       "Admin & Key Personnel seats",
-                      "Unlimited on every plan",
-                      "Counted inside total user cap",
-                      "Extra per-seat or advisory fees"
+                      "Unlimited across every plan (£0)",
+                      "Consumes your paid user allowance",
+                      "Additional seat or licence surcharges"
                     ],
                     [
-                      "Peak headcount billing",
-                      "Never — active workers only",
-                      "Fixed tier limits",
-                      "Annual band lock-ins"
+                      "HR + CoS divergence detection",
+                      "Transactional salary, role & site checks",
+                      "Manual spreadsheet or separate tabs",
+                      "Split modules or add-on fees"
                     ],
                     [
-                      "HR + Sponsor shared record",
-                      "Salary & absence checks synced",
-                      "Separate tracking tabs",
-                      "Often split across modules"
-                    ],
-                    [
-                      "UK 4-nation working-day clock",
-                      "Built in (EW / SCT / NI)",
-                      "Manual calendar reminders",
-                      "Generic date reminders"
+                      "Appendix D & UK bank holidays",
+                      "Instant CSV/JSON + EW / SCT / NI clocks",
+                      "Generic calendar alerts",
+                      "Manual compliance packs"
                     ]
                   ].map(([feature, vince, budget, legacy]) => (
                     <tr key={feature}>
@@ -310,36 +310,45 @@ export default function HomePage() {
         <div className="mx-auto max-w-content px-5 sm:px-6">
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-silver-brand">
-              Pricing plans
+              Transparent B2B pricing
             </span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Simple, Transparent UK Pricing
+              Lower monthly cost. Twice the mid-tier worker headroom.
             </h2>
             <p className="mt-4 text-base leading-7 text-silver-light">
-              Start with a 14-day free trial. Every plan includes unlimited admin users (prices exclude {vatRate}% UK VAT).
+              Start with a 14-day free trial. All plans include unlimited admin users and Appendix D audit exports (launch code <span className="font-mono font-semibold text-white">FIRST100</span> eligible at checkout).
             </p>
           </div>
 
           <PricingCards dark />
 
           <p className="mt-8 text-center text-[13.5px] text-silver-brand">
-            No setup fee · No exit charge · Data export available on request
+            No setup fee · No exit charge · Appendix D CSV/JSON export included
           </p>
         </div>
       </section>
 
-      {/* 9. Frequently Asked Questions + CTA Banner */}
+      {/* 9. FAQ + Final CTA */}
       <section id="faq" className="mx-auto max-w-content px-5 py-20 sm:px-6 lg:py-28">
         <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <span className="label">Frequently asked questions</span>
+            <span className="label">Questions &amp; legal boundaries</span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-              Clear answers before you start
+              Direct answers for UK sponsors
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              Have a question about migrating your sponsor records or onboarding your team? Reach us directly at{" "}
+              Questions about switching from spreadsheets, CoS salary alignment, or company onboarding? Email{" "}
               <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
                 support@vinceai.co.uk
+              </a>{" "}
+              or visit parent company{" "}
+              <a
+                href="https://www.vinceai.co.uk"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="font-semibold text-ink-brand underline"
+              >
+                vinceai.co.uk
               </a>
               .
             </p>
@@ -360,14 +369,14 @@ export default function HomePage() {
                   className="h-11 w-11 rounded-lg border border-white/15"
                 />
                 <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-silver-brand">
-                  People and AI, working together
+                  A product by VINCE AI LTD · vinceai.co.uk
                 </span>
               </div>
               <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                Ready to simplify your sponsor licence compliance?
+                Ready for inspection-grade sponsor compliance?
               </h2>
               <p className="mt-3 max-w-[55ch] text-base leading-7 text-silver-light">
-                Start your 14-day free trial and replace scattered spreadsheets with one calm, audit-ready workspace.
+                Open your workspace today, import or add sponsored staff, and keep Section 15 checks and SMS deadlines synced on one shared record.
               </p>
             </div>
 

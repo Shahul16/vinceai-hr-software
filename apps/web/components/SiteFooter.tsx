@@ -1,15 +1,33 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export function SiteFooter({ dark = false }: { dark?: boolean }) {
   return (
     <footer className={dark ? "border-t border-white/15 bg-ink-brand text-white" : "border-t border-edge bg-surface text-ink-brand"}>
       <div className="mx-auto flex max-w-content flex-col gap-3 px-6 py-5 text-[12px] sm:flex-row sm:items-center sm:justify-between">
-        <p className={dark ? "text-white/70" : "text-ink-muted"}>
-          © {new Date().getFullYear()} VINCE AI LTD (Company No. 17307271 · 128 City Road, London, EC1V 2NX).
-        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Image
+            src={dark ? "/brand-assets/svg/workforce-mark-reversed.svg" : "/brand-assets/svg/workforce-mark.svg"}
+            alt="Vince AI"
+            width={18}
+            height={18}
+            className="h-4.5 w-4.5 shrink-0"
+          />
+          <p className={dark ? "text-white/80" : "text-ink-muted"}>
+            © {new Date().getFullYear()} VINCE AI LTD (Co. 17307271 · London EC1V 2NX) · Part of{" "}
+            <a
+              href="https://www.vinceai.co.uk"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="font-semibold underline"
+            >
+              www.vinceai.co.uk
+            </a>
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           <a
-            href="https://linkedin.com/company/vinceai"
+            href="https://www.linkedin.com/company/vinceai"
             target="_blank"
             rel="noreferrer noopener"
             className={dark ? "text-white/80 hover:text-white hover:underline" : "text-ink-muted hover:text-ink-brand hover:underline"}

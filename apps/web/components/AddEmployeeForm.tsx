@@ -144,7 +144,7 @@ export function AddEmployeeForm() {
               <label className="text-[12px] font-medium">
                 CoS reference (optional)
                 <input
-                  placeholder="DEMO-COS-003"
+                  placeholder="e.g. C2G4H91820M"
                   value={cosReference}
                   onChange={(e) => setCosReference(e.target.value)}
                   className="mt-1.5 w-full rounded-md border border-edge-strong bg-surface px-3 py-2 text-[13px] font-mono outline-none focus:border-ink-brand"

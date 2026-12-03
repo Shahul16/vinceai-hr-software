@@ -2,30 +2,27 @@ import { pageContext } from "@/lib/page-auth";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 import { LeaveWorkspace } from "@/components/LeaveWorkspace";
-import { listWorkers } from "@/lib/queries";
-import { isDemoDeployment } from "@/lib/env";
-import { demoListLeaves } from "@/lib/demo-store";
+import { listLeaveRequests, listWorkers } from "@/lib/queries";
 
 export const metadata = { title: "Leave" };
 export const dynamic = "force-dynamic";
 
 export default async function LeavePage() {
-  const { ctx, organisationName } = await pageContext();
-  const workers = await listWorkers(ctx);
-  const leaves = isDemoDeployment() ? demoListLeaves() : [];
+  const { ctx, organisationName, licenceNumber } = await pageContext();
+  const [workers, leaves] = await Promise.all([listWorkers(ctx), listLeaveRequests(ctx)]);
   const pendingCount = leaves.filter((l) => l.status === "pending").length;
   const approvedDays = leaves
     .filter((l) => l.status === "approved")
     .reduce((sum, l) => sum + l.workingDays, 0);
 
   return (
-    <Shell organisationName={organisationName} current="/leave">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/leave">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="label mb-2">Workforce operations</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Leave</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Leave &amp; Absence</h1>
           <p className="mt-1 text-[13.5px] text-ink-muted">
-            Track annual leave policies, balances and employee absence requests.
+            Track annual leave, sickness, and unauthorised absences with UKVI 10-consecutive-working-day threshold monitoring.
           </p>
         </div>
         <StatePill state={pendingCount > 0 ? "warn" : "ok"}>
@@ -51,7 +48,7 @@ export default async function LeavePage() {
         <div className="card p-5">
           <p className="label">Approved days</p>
           <p className="mt-3 text-2xl font-semibold tabular">{approvedDays}</p>
-          <p className="mt-1 text-[12.5px] text-ink-muted">This leave year</p>
+          <p className="mt-1 text-[12.5px] text-ink-muted">Logged across active records</p>
         </div>
       </div>
 

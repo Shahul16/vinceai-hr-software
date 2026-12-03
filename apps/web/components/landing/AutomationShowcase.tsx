@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { StatePill } from "@/components/StatePill";
 
-type PillarKey = "documents" | "alerts" | "collaboration";
+type PillarKey = "sync" | "deadlines" | "appendixd";
 
-const PILLARS: Array<{
+const MODULES: Array<{
   key: PillarKey;
   title: string;
   subtitle: string;
@@ -14,60 +14,60 @@ const PILLARS: Array<{
   rows: Array<{ label: string; detail: string; state: "ok" | "warn" | "info" | "critical"; badge: string }>;
 }> = [
   {
-    key: "documents",
-    title: "Manage Documents",
-    subtitle: "Keep passports, visas, contracts and right-to-work files organised in one secure employee record.",
-    panelTitle: "Central Employee Document Vault",
-    panelDescription: "Every file stays attached to the employee profile with complete check history ready for an audit.",
+    key: "sync",
+    title: "Cross-Module Change Detection",
+    subtitle: "Any change to salary, job duties, work site, or leaving status checks Certificate of Sponsorship rules automatically.",
+    panelTitle: "Live CoS & HR Synchronisation",
+    panelDescription: "Obligations commit inside the same transaction as the HR update so nothing falls between departments.",
     rows: [
-      { label: "Passport & Visa Copy", detail: "Linked to Certificate of Sponsorship", state: "ok", badge: "Stored" },
-      { label: "Signed Employment Contract", detail: "Uploaded during onboarding", state: "ok", badge: "Complete" },
-      { label: "Right-to-Work Share Code Check", detail: "Verification PDF saved", state: "info", badge: "Verified" }
+      { label: "Pay vs CoS Divergence Check", detail: "Flags salary shifts immediately in GBP", state: "warn", badge: "10 working days" },
+      { label: "10-Day Unauthorised Absence Rule", detail: "Derived from leave ledger automatically", state: "critical", badge: "SMS duty raised" },
+      { label: "Location & Hybrid Site Tracking", detail: "Compares live site against CoS address", state: "info", badge: "Monitored" }
     ]
   },
   {
-    key: "alerts",
-    title: "Get Notified in Advance",
-    subtitle: "Receive early reminders before passports, visas, right-to-work checks or sponsor deadlines expire.",
-    panelTitle: "Advance Expiry & Deadline Alerts",
-    panelDescription: "Deadlines count UK working days accurately so your team has time to act before an expiry.",
+    key: "deadlines",
+    title: "4-Nation Working-Day Deadlines",
+    subtitle: "Calculates exact 10-working-day worker duties and 20-working-day organisational duties for your nation.",
+    panelTitle: "UK Bank-Holiday Deadline Engine",
+    panelDescription: "Select England & Wales, Scotland, or Northern Ireland once in Settings — every deadline respects regional holidays.",
     rows: [
-      { label: "Visa Permission Renewal", detail: "Reminders sent months in advance", state: "warn", badge: "30d alert" },
-      { label: "Passport Expiry Watch", detail: "Tracked automatically per worker", state: "ok", badge: "On track" },
-      { label: "Right-to-Work Re-Check", detail: "Escalates before permission ends", state: "critical", badge: "Action due" }
+      { label: "10 Working Days · Worker Events", detail: "No-shows, early exit, pay/role shifts", state: "warn", badge: "Tracked" },
+      { label: "20 Working Days · Organisation Events", detail: "Key Personnel, entity name, TUPE changes", state: "info", badge: "Scheduled" },
+      { label: "List B Right-to-Work Follow-Ups", detail: "Employment + 2 year statutory retention", state: "ok", badge: "Protected" }
     ]
   },
   {
-    key: "collaboration",
-    title: "Effective Collaboration",
-    subtitle: "Keep HR managers, business directors and employees aligned with shared tasks, leave and notes.",
-    panelTitle: "Team Notes, Leave & Approvals",
-    panelDescription: "Add unlimited admin users across HR and management at no extra per-seat cost.",
+    key: "appendixd",
+    title: "Inspection-Ready Appendix D Exports",
+    subtitle: "Append-only Right-to-Work checks, SMS submission references, and one-click CSV/JSON inspection packs.",
+    panelTitle: "UKVI Audit Trail & Export",
+    panelDescription: "Every SMS reference recorded by Level 1 Users stays linked to its rule version and timestamped reasoning trace.",
     rows: [
-      { label: "New Starter Onboarding Tasks", detail: "Employee uploads documents directly", state: "info", badge: "In progress" },
-      { label: "Unplanned Absence Monitoring", detail: "Flags prolonged absence early", state: "warn", badge: "Tracked" },
-      { label: "Sponsor Inspection Bundle", detail: "Prepared in one organised view", state: "ok", badge: "Ready" }
+      { label: "Appendix D Inspection Pack", detail: "Export CSV or JSON ledger on demand", state: "ok", badge: "Ready" },
+      { label: "Append-Only Check History", detail: "No silent edits or history overwrites", state: "ok", badge: "Immutable" },
+      { label: "Sponsor Licence & AO Register", detail: "Track expiry and CoS allocation headroom", state: "info", badge: "Verified" }
     ]
   }
 ];
 
 export function AutomationShowcase() {
-  const [selected, setSelected] = useState<PillarKey>("documents");
-  const active = PILLARS.find((p) => p.key === selected) ?? PILLARS[0]!;
+  const [selected, setSelected] = useState<PillarKey>("sync");
+  const active = MODULES.find((p) => p.key === selected) ?? MODULES[0]!;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
       <div>
-        <span className="label">Sponsor licence management</span>
+        <span className="label">Statutory rule engine</span>
         <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-          Automate UKVI Sponsor Licence Compliance
+          Every HR update checked against Home Office Part 3 rules
         </h2>
         <p className="mt-4 max-w-[55ch] text-base leading-7 text-ink-muted">
-          Stop relying on scattered folders and calendar reminders. Keep every sponsor duty, document and expiry date visible in one place.
+          Instead of relying on static checklists or manual spreadsheets, Vince AI Workforce ties every HR mutation directly to your UKVI reporting obligations.
         </p>
 
-        <div className="mt-7 space-y-3" role="tablist" aria-label="Compliance features">
-          {PILLARS.map((pillar) => {
+        <div className="mt-7 space-y-3" role="tablist" aria-label="Rule engine modules">
+          {MODULES.map((pillar) => {
             const isSelected = pillar.key === selected;
             return (
               <button
@@ -95,12 +95,12 @@ export function AutomationShowcase() {
           <h3 className="text-xl font-bold tracking-tight">{active.panelTitle}</h3>
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
             <svg className="h-5 w-5 text-silver-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              {selected === "documents" ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              ) : selected === "alerts" ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              {selected === "sync" ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              ) : selected === "deadlines" ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               )}
             </svg>
           </div>

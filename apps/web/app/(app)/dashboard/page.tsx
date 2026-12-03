@@ -8,7 +8,7 @@ export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const { ctx, organisationName } = await pageContext();
+  const { ctx, organisationName, licenceNumber } = await pageContext();
   const [workers, obligations] = await Promise.all([listWorkers(ctx), listOpenObligations(ctx)]);
   const activeCount = workers.filter((worker) => worker.status === "active").length;
   const sponsoredCount = workers.filter((worker) => worker.sponsoredWorker).length;
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <Shell organisationName={organisationName} current="/dashboard">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/dashboard">
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <span className="label">Overview</span>
@@ -60,7 +60,10 @@ export default async function DashboardPage() {
             Shared compliance overview across employee records, sponsorship and right-to-work.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="btn" href="/api/audit-pack?format=csv">
+            Appendix D CSV
+          </a>
           <Link className="btn" href="/workers">
             Sponsor workers
           </Link>
@@ -124,7 +127,7 @@ export default async function DashboardPage() {
           </div>
           <div className="space-y-2.5 text-[13.5px]">
             <p className="leading-6 text-ink-muted">
-              Review shared employee records, leave tracking, or sponsor reporting deadlines from one place.
+              Add staff, configure your UK nation bank-holiday calendar and Sponsor Licence, or export an inspection pack.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <Link className="btn" href="/employees">
@@ -132,6 +135,12 @@ export default async function DashboardPage() {
               </Link>
               <Link className="btn" href="/leave">
                 Leave
+              </Link>
+              <Link className="btn" href="/timesheets">
+                Timesheets
+              </Link>
+              <Link className="btn" href="/settings">
+                Settings
               </Link>
             </div>
           </div>

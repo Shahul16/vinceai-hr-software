@@ -2,8 +2,11 @@ import { prisma, scopedEmployerFilter, type TenantContext } from "@vw/db";
 import { assertIsoDate, workingDaysBetween, type Nation } from "@vw/workdays";
 import { isDemoDeployment } from "@/lib/env";
 import {
+  demoListAnnouncements,
   demoListClosedObligations,
+  demoListLeaves,
   demoListOpenObligations,
+  demoListTimesheets,
   demoListWorkers
 } from "@/lib/demo-store";
 
@@ -15,19 +18,12 @@ const NATION_MAP: Record<string, Nation> = {
 
 export const iso = (d: Date) => assertIsoDate(d.toISOString().slice(0, 10));
 
-/**
- * Explicit view models.
- *
- * The pages depend on THESE, not on Prisma's inferred result types. That
- * keeps the UI typechecking identical whether or not the Prisma client has
- * been generated — a build must not become type-unsafe just because codegen
- * ran differently on the deploy host than on a laptop.
- */
 export interface WorkerRow {
   id: string;
   forename: string;
   surname: string;
   jobTitle: string;
+  workLocation?: string;
   status: "pending" | "active" | "left";
   annualSalaryPence: number;
   sponsoredWorker: {
@@ -71,14 +67,45 @@ export interface ClosedObligationRow {
   employee: { forename: string; surname: string } | null;
 }
 
+export interface LeaveRequestRow {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  leaveType: "annual" | "sick" | "unauthorised";
+  startDate: string;
+  endDate: string;
+  workingDays: number;
+  status: "pending" | "approved" | "declined";
+  notes: string;
+}
+
+export interface TimesheetRow {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  project: string;
+  date: string;
+  hours: number;
+  status: "logged" | "submitted" | "approved";
+}
+
+export interface AnnouncementRow {
+  id: string;
+  title: string;
+  body: string;
+  createdAtIso: string;
+}
+
 /** Workers in scope, with everything the list needs in one query. */
 export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
-  if (isDemoDeployment()) return demoListWorkers();
+  if (isDemoDeployment()) {
+    return demoListWorkers().map((w) => ({ ...w, workLocation: "United Kingdom" }));
+  }
   const employees = await prisma.employee.findMany({
     where: { deletedAt: null, employer: scopedEmployerFilter(ctx) },
     orderBy: [{ status: "asc" }, { surname: "asc" }],
     select: {
-      id: true, forename: true, surname: true, jobTitle: true, status: true,
+      id: true, forename: true, surname: true, jobTitle: true, workLocation: true, status: true,
       annualSalaryPence: true, employmentStartDate: true, leavingDate: true,
       employer: { select: { nation: true } },
       sponsoredWorker: {
@@ -102,7 +129,6 @@ export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
 
   return (employees as unknown as RawWorker[]).map((e): WorkerRow => {
     const rtw = e.rightToWorkChecks[0] ?? null;
-    // The divergence that only a system holding BOTH records can see.
     const salaryDiverges =
       e.sponsoredWorker !== null && e.annualSalaryPence !== e.sponsoredWorker.cosSalaryPence;
     return {
@@ -110,6 +136,7 @@ export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
       forename: e.forename,
       surname: e.surname,
       jobTitle: e.jobTitle,
+      workLocation: e.workLocation,
       status: e.status,
       annualSalaryPence: e.annualSalaryPence,
       sponsoredWorker: e.sponsoredWorker,
@@ -122,7 +149,7 @@ export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
 }
 
 interface RawWorker {
-  id: string; forename: string; surname: string; jobTitle: string;
+  id: string; forename: string; surname: string; jobTitle: string; workLocation: string;
   status: "pending" | "active" | "left"; annualSalaryPence: number;
   sponsoredWorker: WorkerRow["sponsoredWorker"];
   rightToWorkChecks: NonNullable<WorkerRow["rtw"]>[];
@@ -152,8 +179,6 @@ export async function listOpenObligations(ctx: TenantContext): Promise<Obligatio
   return (rows as unknown as RawObligation[]).map((o): ObligationRow => {
     const nation = NATION_MAP[o.employer.nation] ?? "england-and-wales";
     const dueOn = iso(o.dueOn);
-    // Working days, not calendar days — the deadline is a working-day one,
-    // so counting down in calendar days would mislead over a bank holiday.
     const workingDaysLeft = o.workingDaysAllowed === null
       ? null
       : workingDaysBetween(today, dueOn, nation);
@@ -177,4 +202,166 @@ export async function listDischargedObligations(
     take: limit,
     include: { employee: { select: { forename: true, surname: true } } }
   }) as unknown as Promise<ClosedObligationRow[]>;
+}
+
+export async function listLeaveRequests(ctx: TenantContext): Promise<LeaveRequestRow[]> {
+  if (isDemoDeployment()) return demoListLeaves();
+  const [absences, decisions] = await Promise.all([
+    prisma.absence.findMany({
+      where: { employee: { deletedAt: null, employer: scopedEmployerFilter(ctx) } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { employee: { select: { forename: true, surname: true } } }
+    }),
+    prisma.auditEvent.findMany({
+      where: { organisationId: ctx.organisationId, action: { in: ["leave.requested", "leave.decided"] } },
+      orderBy: { occurredAt: "asc" },
+      select: { entityId: true, after: true }
+    })
+  ]);
+
+  const statusMap = new Map<string, "pending" | "approved" | "declined">();
+  for (const ev of decisions) {
+    const after = ev.after as { status?: string } | null;
+    if (after?.status === "approved" || after?.status === "declined" || after?.status === "pending") {
+      statusMap.set(ev.entityId, after.status);
+    }
+  }
+
+  return absences.map((row) => {
+    const rawNotes = row.notes ?? "";
+    const isAnnual = rawNotes.startsWith("[annual]");
+    const cleanNotes = isAnnual ? rawNotes.replace(/^\[annual\]\s*/, "") : rawNotes;
+    const leaveType: LeaveRequestRow["leaveType"] =
+      row.type === "sickness"
+        ? "sick"
+        : row.type === "unauthorised"
+          ? "unauthorised"
+          : "annual";
+    const status = statusMap.get(row.id) ?? (row.isAuthorised ? "approved" : "declined");
+    return {
+      id: row.id,
+      employeeId: row.employeeId,
+      employeeName: `${row.employee.forename} ${row.employee.surname}`,
+      leaveType,
+      startDate: row.startDate.toISOString().slice(0, 10),
+      endDate: row.endDate.toISOString().slice(0, 10),
+      workingDays: row.workingDays,
+      status,
+      notes: cleanNotes
+    };
+  });
+}
+
+export async function listTimesheets(ctx: TenantContext): Promise<TimesheetRow[]> {
+  if (isDemoDeployment()) return demoListTimesheets();
+  const rows = await prisma.auditEvent.findMany({
+    where: {
+      organisationId: ctx.organisationId,
+      entityType: "Timesheet",
+      action: "timesheet.logged"
+    },
+    orderBy: { occurredAt: "desc" },
+    take: 100,
+    select: { entityId: true, after: true }
+  });
+
+  return rows
+    .map((r): TimesheetRow | null => {
+      const data = r.after as {
+        employeeId?: string;
+        employeeName?: string;
+        project?: string;
+        date?: string;
+        hours?: number;
+        status?: "logged" | "submitted" | "approved";
+      } | null;
+      if (!data?.employeeId || !data.project || !data.date || typeof data.hours !== "number") return null;
+      return {
+        id: r.entityId,
+        employeeId: data.employeeId,
+        employeeName: data.employeeName ?? "Employee",
+        project: data.project,
+        date: data.date,
+        hours: data.hours,
+        status: data.status ?? "logged"
+      };
+    })
+    .filter((v): v is TimesheetRow => v !== null);
+}
+
+export async function listAnnouncements(ctx: TenantContext): Promise<AnnouncementRow[]> {
+  if (isDemoDeployment()) return demoListAnnouncements();
+  const rows = await prisma.auditEvent.findMany({
+    where: {
+      organisationId: ctx.organisationId,
+      entityType: "Announcement",
+      action: "announcement.published"
+    },
+    orderBy: { occurredAt: "desc" },
+    take: 50,
+    select: { entityId: true, occurredAt: true, after: true }
+  });
+
+  return rows
+    .map((r) => {
+      const data = r.after as { title?: string; body?: string; createdAtIso?: string } | null;
+      if (!data?.title || !data.body) return null;
+      return {
+        id: r.entityId,
+        title: data.title,
+        body: data.body,
+        createdAtIso: data.createdAtIso ?? r.occurredAt.toISOString().slice(0, 10)
+      };
+    })
+    .filter((v): v is AnnouncementRow => v !== null);
+}
+
+export async function getWorkspaceSettings(ctx: TenantContext) {
+  if (isDemoDeployment()) return null;
+  const employer = await prisma.employer.findFirst({
+    where: scopedEmployerFilter(ctx),
+    include: {
+      sponsorLicences: {
+        orderBy: { expiresOn: "desc" },
+        take: 1,
+        include: {
+          keyPersonnel: {
+            where: { role: "authorising_officer", endedOn: null },
+            take: 1
+          }
+        }
+      }
+    }
+  });
+  if (!employer) return null;
+  const lic = employer.sponsorLicences[0] ?? null;
+  const ao = lic?.keyPersonnel[0] ?? null;
+  return {
+    legalName: employer.legalName,
+    companyNumber: employer.companyNumber ?? "",
+    nation: employer.nation,
+    licenceNumber: lic?.licenceNumber && lic.licenceNumber !== "PENDING-SETUP" ? lic.licenceNumber : "",
+    licenceExpiresOn: lic ? lic.expiresOn.toISOString().slice(0, 10) : "",
+    cosAllocation: lic?.cosAllocation ?? 0,
+    cosUsed: lic?.cosUsed ?? 0,
+    authorisingOfficerName: ao?.personName ?? "",
+    authorisingOfficerEmail: ao?.email ?? ""
+  };
+}
+
+export async function getSubscriptionSummary(ctx: TenantContext) {
+  if (isDemoDeployment()) return { subscription: null, invoices: [] };
+  const [subscription, invoices] = await Promise.all([
+    prisma.subscription.findFirst({
+      where: { organisationId: ctx.organisationId },
+      orderBy: { updatedAt: "desc" }
+    }),
+    prisma.invoice.findMany({
+      where: { organisationId: ctx.organisationId },
+      orderBy: { invoiceDate: "desc" },
+      take: 24
+    })
+  ]);
+  return { subscription, invoices };
 }

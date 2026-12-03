@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { formatMoney, pence, type Pence } from "@vw/core";
+import { formatMoney, type Pence } from "@vw/core";
 import { previewInvoice, sellerDetails } from "@/lib/billing-service";
 import { StatePill } from "@/components/StatePill";
 import { Shell } from "@/components/Shell";
 import { assertCanManageBilling, currentContext, organisationOf } from "@/lib/auth-context";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { getPlan, planList, type PlanKey } from "@vw/billing";
-import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";
@@ -27,75 +26,6 @@ export default async function BillingPage({
   const planKey = planList().some((item) => item.key === requestedPlan)
     ? (requestedPlan as PlanKey)
     : undefined;
-
-  if (isDemoDeployment()) {
-    const demoPlan = getPlan(planKey ?? "sponsor_growth");
-    const net = demoPlan.basePence;
-    const vat = pence(Math.round(net * 0.2));
-    const gross = pence(net + vat);
-
-    return (
-      <Shell organisationName="Vince AI Workforce Demo" current="/settings">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="label mb-2">Settings</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink-brand">Billing</h1>
-            <p className="mt-1 text-[13.5px] text-ink-muted">
-              {demoPlan.name} · Sample UK B2B VAT invoice preview
-            </p>
-          </div>
-          <Link className="btn" href="/pricing">
-            Compare plans
-          </Link>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3 mb-8">
-          <div className="card p-5 md:col-span-2">
-            <h2 className="font-semibold mb-4 text-[13px]">Sample period breakdown</h2>
-            <table className="w-full text-[13px]">
-              <tbody>
-                <tr className="border-b border-edge">
-                  <td className="py-2">{demoPlan.name} base subscription (up to {demoPlan.includedUnits} sponsored workers)</td>
-                  <td className="py-2 text-right tabular font-mono">{formatMoney(net, { showPence: true })}</td>
-                </tr>
-                <tr className="border-b border-edge">
-                  <td className="py-2 text-ink-muted">Subtotal (ex VAT)</td>
-                  <td className="py-2 text-right tabular font-mono">{formatMoney(net, { showPence: true })}</td>
-                </tr>
-                <tr className="border-b border-edge">
-                  <td className="py-2 text-ink-muted">UK VAT at 20%</td>
-                  <td className="py-2 text-right tabular font-mono">{formatMoney(vat, { showPence: true })}</td>
-                </tr>
-                <tr>
-                  <td className="py-2 font-semibold">Total</td>
-                  <td className="py-2 text-right tabular font-mono font-semibold">{formatMoney(gross, { showPence: true })}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div className="card p-5">
-            <h2 className="font-semibold mb-3 text-[13px]">Metering transparency</h2>
-            <p className="text-[12.5px] text-ink-muted mb-4">
-              Billed on active sponsored workers at period end — never peak headcount. Unlimited admin users included.
-            </p>
-            <dl className="text-[12.5px] space-y-2">
-              <div className="flex justify-between">
-                <dt className="text-ink-muted">Active sponsored workers</dt>
-                <dd className="tabular font-mono">2</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-ink-muted">Peak in period</dt>
-                <dd className="tabular font-mono">
-                  3 <span className="ml-1"><StatePill state="ok">not billed</StatePill></span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      </Shell>
-    );
-  }
 
   const auth = await currentContext();
   if (!auth.ok) redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");

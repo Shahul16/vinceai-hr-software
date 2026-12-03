@@ -4,15 +4,13 @@ import { pageContext } from "@/lib/page-auth";
 import { Shell } from "@/components/Shell";
 import { EmployeesTable } from "@/components/EmployeesTable";
 import { AddEmployeeForm } from "@/components/AddEmployeeForm";
-import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Employees" };
 export const dynamic = "force-dynamic";
 
 export default async function EmployeesPage() {
-  const { ctx, organisationName } = await pageContext();
+  const { ctx, organisationName, licenceNumber } = await pageContext();
   const employees = await listWorkers(ctx);
-  const demoMode = isDemoDeployment();
 
   const rows = employees.map((employee) => ({
     id: employee.id,
@@ -26,7 +24,7 @@ export default async function EmployeesPage() {
   }));
 
   return (
-    <Shell organisationName={organisationName} current="/employees">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/employees">
       <div className="mb-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -36,15 +34,18 @@ export default async function EmployeesPage() {
               The shared employee record used across HR and sponsor compliance. Click any employee to edit salary, role, or Right-to-Work checks.
             </p>
           </div>
-          <Link className="btn" href="/workers">
-            View sponsor workers
-          </Link>
-        </div>
-        {demoMode ? (
-          <div className="mt-4">
-            <AddEmployeeForm />
+          <div className="flex flex-wrap gap-2">
+            <a className="btn" href="/api/audit-pack?format=csv">
+              Appendix D CSV
+            </a>
+            <Link className="btn" href="/workers">
+              View sponsor workers
+            </Link>
           </div>
-        ) : null}
+        </div>
+        <div className="mt-4">
+          <AddEmployeeForm />
+        </div>
       </div>
 
       <EmployeesTable rows={rows} />

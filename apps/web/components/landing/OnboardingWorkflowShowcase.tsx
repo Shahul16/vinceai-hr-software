@@ -6,46 +6,46 @@ import { StatePill } from "@/components/StatePill";
 const STAGES = [
   {
     step: "1",
-    short: "Onboard",
-    title: "Collect employee and role details once",
+    short: "Record",
+    title: "Capture employment & CoS terms in one ledger",
     description:
-      "Start onboarding by gathering personal details, job title, salary and sponsorship data in one shared profile — no duplicate spreadsheets.",
+      "Log personal details, salary, contract type, SOC code, and Certificate of Sponsorship terms together — eliminating drift between payroll and sponsor files.",
     cards: [
-      { title: "HR & Contract Details", detail: "Start date, role and pay recorded", state: "ok" as const, status: "Ready" },
-      { title: "Sponsorship Details", detail: "Certificate of Sponsorship linked", state: "info" as const, status: "Tracked" }
+      { title: "Single Employee Profile", detail: "Employment & CoS baseline paired", state: "ok" as const, status: "Authoritative" },
+      { title: "Written Particulars Ready", detail: "ERA 1996 day-one schedule checked", state: "info" as const, status: "Tracked" }
     ]
   },
   {
     step: "2",
-    short: "Upload",
-    title: "Collect and store mandatory documents",
+    short: "Assess",
+    title: "Compute Section 15 Right-to-Work excuses",
     description:
-      "Gather passports, visas, signed contracts and proof of qualifications in one organised folder attached to the worker's profile.",
+      "Record online share code, IDSP digital check, or manual document checks. List A and List B follow-up windows and +2 year retention dates calculate automatically.",
     cards: [
-      { title: "Right-to-Work Evidence", detail: "Stored with timestamped history", state: "ok" as const, status: "Saved" },
-      { title: "Sponsor File Checklist", detail: "Every required document indexed", state: "info" as const, status: "Organised" }
+      { title: "Append-Only Check History", detail: "New checks supersede without erasing", state: "ok" as const, status: "Immutable" },
+      { title: "Time-Limited Follow-Up", detail: "Scheduled before visa expiry", state: "warn" as const, status: "Protected" }
     ]
   },
   {
     step: "3",
-    short: "Verify",
-    title: "Run Right-to-Work checks and record outcomes",
+    short: "Compute",
+    title: "Derive 10-day & 20-day SMS reporting duties",
     description:
-      "Log verification checks and schedule follow-up dates automatically whenever a worker holds time-limited permission.",
+      "When pay diverges from CoS, absence crosses 10 consecutive working days, or role/location changes, your UK 4-nation bank-holiday clock starts immediately.",
     cards: [
-      { title: "Verification Outcome", detail: "Confirmed with clear check record", state: "ok" as const, status: "Confirmed" },
-      { title: "Follow-Up Schedule", detail: "Reminder set before expiry", state: "warn" as const, status: "Scheduled" }
+      { title: "SMS Filing Preparation", detail: "Change trace & CoS comparison ready", state: "warn" as const, status: "10 working days" },
+      { title: "Submission Evidence", detail: "Store UKVI SMS confirmation reference", state: "ok" as const, status: "Audit-logged" }
     ]
   },
   {
     step: "4",
-    short: "Monitor",
-    title: "Stay ahead of dates and sponsor duties",
+    short: "Export",
+    title: "Produce Appendix D inspection packs on demand",
     description:
-      "Vince AI tracks key dates and alerts your team when a document nears expiry or a change requires reporting in the Home Office SMS.",
+      "When a compliance officer requests records, download a timestamped CSV or JSON audit ledger containing RTW history, salary reconciliation, and closed SMS duties.",
     cards: [
-      { title: "Expiry Tracking", detail: "Passports, visas and RTW monitored", state: "ok" as const, status: "Active" },
-      { title: "Sponsor Duty Deadlines", detail: "Working-day deadlines calculated", state: "warn" as const, status: "Tracked" }
+      { title: "Appendix D CSV & JSON", detail: "Instant inspection bundle download", state: "ok" as const, status: "Exportable" },
+      { title: "Licence & AO Oversight", detail: "CoS headroom and key personnel active", state: "info" as const, status: "Visible" }
     ]
   }
 ];
@@ -57,12 +57,12 @@ export function OnboardingWorkflowShowcase() {
   return (
     <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
       <div>
-        <span className="label">Guided employee lifecycle</span>
+        <span className="label">Audit-first lifecycle</span>
         <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-          Managing sponsored employees doesn&apos;t have to be difficult
+          From first hire to unannounced Home Office inspection
         </h2>
         <p className="mt-4 max-w-[55ch] text-base leading-7 text-ink-muted">
-          Follow a clear four-step process to onboard every employee with the right checks and keep records audit-ready.
+          Follow a structured UK compliance lifecycle so every HR change, Right-to-Work check, and SMS filing leaves clean evidence behind.
         </p>
 
         <div className="mt-8 space-y-3">
@@ -103,13 +103,13 @@ export function OnboardingWorkflowShowcase() {
       <div className="rounded-xl border border-edge bg-surface p-6 shadow-elevated sm:p-8">
         <div className="flex items-center justify-between border-b border-edge pb-4">
           <div>
-            <span className="label">Step {current.step}</span>
+            <span className="label">Stage {current.step}</span>
             <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-brand">
               {current.short}
             </h3>
           </div>
           <span className="text-[12.5px] font-medium text-ink-muted">
-            One shared record
+            Appendix D aligned
           </span>
         </div>
 
@@ -128,9 +128,9 @@ export function OnboardingWorkflowShowcase() {
         </div>
 
         <div className="mt-6 rounded-lg border border-edge bg-surface-warm p-4">
-          <div className="text-[13px] font-bold text-ink-brand">No duplicate data entry</div>
+          <div className="text-[13px] font-bold text-ink-brand">Transactional safety guarantee</div>
           <p className="mt-1 text-[13.5px] leading-6 text-ink-muted">
-            Enter a salary or job change once. Both HR records and sponsor duty reminders stay in sync automatically.
+            Updates to employee salary, role, or unauthorised absence commit together with any triggered reporting obligations — preventing unmonitored HR changes.
           </p>
         </div>
       </div>

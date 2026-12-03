@@ -52,14 +52,14 @@ export const PLANS: Record<PlanKey, Plan> = {
   sponsor_essential: {
     key: "sponsor_essential", module: "sponsor", name: "Essential",
     description: "For growing sponsors with up to 5 sponsored workers.",
-    basePence: pence(2900), annualBasePence: pence(29000), meteredUnit: "sponsored_worker",
+    basePence: pence(2400), annualBasePence: pence(24000), meteredUnit: "sponsored_worker",
     includedUnits: 5, perUnitPence: pence(0), maxUnits: 5,
     features: [
       "Up to 5 sponsored workers",
-      "Unlimited admin users",
-      "Appendix D record vault",
+      "Unlimited admin users (directors, HR & Key Personnel)",
+      "Appendix D record register & PDF/CSV pack",
       "Right-to-Work & eVisa share code tracking",
-      "Working-day SMS duty reminders",
+      "10-day & 20-day UKVI SMS deadline alerts",
       "14-day free trial"
     ],
     stripeBasePriceEnv: "STRIPE_PRICE_SPONSOR_ESSENTIAL_BASE",
@@ -68,14 +68,14 @@ export const PLANS: Record<PlanKey, Plan> = {
   sponsor_growth: {
     key: "sponsor_growth", module: "sponsor", name: "Growth",
     description: "For active teams with up to 20 sponsored workers.",
-    basePence: pence(5900), annualBasePence: pence(59000), meteredUnit: "sponsored_worker",
+    basePence: pence(4500), annualBasePence: pence(45000), meteredUnit: "sponsored_worker",
     includedUnits: 20, perUnitPence: pence(0), maxUnits: 20,
     features: [
       "Up to 20 sponsored workers",
       "Everything in Essential",
-      "Salary vs CoS divergence alerts",
-      "10-day absence threshold tracking",
-      "Structured audit & SMS reference history",
+      "Automatic salary vs CoS divergence detection",
+      "10-consecutive-day unauthorised absence alerts",
+      "Inspection-ready Appendix D audit pack exports",
       "Priority UK product support"
     ],
     stripeBasePriceEnv: "STRIPE_PRICE_SPONSOR_GROWTH_BASE",
@@ -84,10 +84,10 @@ export const PLANS: Record<PlanKey, Plan> = {
   sponsor_scale: {
     key: "sponsor_scale", module: "sponsor", name: "Scale",
     description: "For larger sponsors with 21 to 50+ workers.",
-    basePence: pence(9900), annualBasePence: pence(99000), meteredUnit: "sponsored_worker",
-    includedUnits: 50, perUnitPence: pence(200), maxUnits: null,
+    basePence: pence(6900), annualBasePence: pence(69000), meteredUnit: "sponsored_worker",
+    includedUnits: 50, perUnitPence: pence(150), maxUnits: null,
     features: [
-      "50 sponsored workers included (£2/extra active worker)",
+      "50 sponsored workers included (£1.50/extra active worker)",
       "Everything in Growth",
       "Multi-employer & multi-licence records",
       "Billed on active workers, never peak headcount",

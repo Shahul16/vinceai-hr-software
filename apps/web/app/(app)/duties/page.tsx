@@ -8,29 +8,53 @@ export const metadata = { title: "Reporting duties" };
 export const dynamic = "force-dynamic";
 
 export default async function DutiesPage() {
-  const { ctx, organisationName } = await pageContext();
+  const { ctx, organisationName, licenceNumber } = await pageContext();
   const [open, done] = await Promise.all([
     listOpenObligations(ctx),
     listDischargedObligations(ctx)
   ]);
 
   return (
-    <Shell organisationName={organisationName} current="/duties">
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight mb-1">Reporting duties</h1>
-        <p className="text-[13px] text-ink-muted max-w-[70ch]">
-          Deadlines are counted in working days, excluding weekends and the bank holidays of the
-          employer&apos;s nation.
-        </p>
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/duties">
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight mb-1">Reporting duties</h1>
+          <p className="text-[13px] text-ink-muted max-w-[70ch]">
+            Deadlines are counted in working days, excluding weekends and the bank holidays of the
+            employer&apos;s UK nation calendar.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn" href="/api/audit-pack?format=csv">
+            Download Appendix D CSV
+          </a>
+          <a className="btn" href="/api/audit-pack?format=json">
+            Audit JSON
+          </a>
+        </div>
       </div>
 
       {/* The boundary, stated on the screen itself rather than buried in terms. */}
-      <div className="card p-4 mb-6 border-l-[3px] border-l-state-info bg-state-infoBg">
+      <div className="card p-4 mb-5 border-l-[3px] border-l-state-info bg-state-infoBg">
         <p className="text-[13px]">
-          <strong>Vince Workforce does not submit to the Home Office.</strong> There is no SMS API.
-          We detect what must be reported, compute the deadline and keep the evidence. You report it
-          in SMS and record the reference here.
+          <strong>Vince AI Workforce does not submit to the Home Office.</strong> There is no public SMS API.
+          We detect reportable events, compute UK working-day deadlines, and store audit evidence. Your Level 1 User reports in the Home Office SMS and records the submission reference here.
         </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 mb-6">
+        <div className="card p-4">
+          <p className="label">10 working days · Sponsored worker events</p>
+          <p className="mt-1.5 text-[12.5px] leading-5 text-ink-muted">
+            Delayed or non-starting employment, unauthorised absence exceeding 10 consecutive working days, early cessation, or changes to salary, core job duties, SOC role, or primary work location.
+          </p>
+        </div>
+        <div className="card p-4">
+          <p className="label">20 working days · Organisation &amp; Key Personnel</p>
+          <p className="mt-1.5 text-[12.5px] leading-5 text-ink-muted">
+            Updates to Authorising Officer, Key Contact, or Level 1 Users, registered company address changes, trading name updates, insolvency events, or mergers/TUPE structure shifts.
+          </p>
+        </div>
       </div>
 
       {open.length === 0 ? (

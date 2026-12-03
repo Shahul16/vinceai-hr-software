@@ -3,7 +3,6 @@ import Image from "next/image";
 import { LoginForm } from "@/components/LoginForm";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
-import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Sign in" };
 
@@ -40,19 +39,7 @@ export default async function LoginPage({
                 ) : null}
               </div>
 
-              {isDemoDeployment() ? (
-                <div className="rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
-                  <p className="font-semibold">Interactive demo workspace</p>
-                  <p className="mt-1">
-                    Sign-in is bypassed in this local demo. Explore and edit sample employees, salaries, RTW checks, and reporting duties freely.
-                  </p>
-                  <Link className="btn-primary mt-4 inline-flex" href="/dashboard">
-                    Open demo workspace
-                  </Link>
-                </div>
-              ) : (
-                <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />
-              )}
+              <LoginForm mfaHint={mfa === "1"} {...(plan ? { planKey: plan } : {})} />
 
               <p className="mt-6 text-center text-sm text-ink-muted">
                 New to Vince AI Workforce?{" "}

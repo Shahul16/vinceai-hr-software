@@ -2,18 +2,17 @@ import { pageContext } from "@/lib/page-auth";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 import { AnnouncementsWorkspace } from "@/components/AnnouncementsWorkspace";
-import { isDemoDeployment } from "@/lib/env";
-import { demoListAnnouncements } from "@/lib/demo-store";
+import { listAnnouncements } from "@/lib/queries";
 
 export const metadata = { title: "Announcements" };
 export const dynamic = "force-dynamic";
 
 export default async function AnnouncementsPage() {
-  const { organisationName } = await pageContext();
-  const items = isDemoDeployment() ? demoListAnnouncements() : [];
+  const { ctx, organisationName, licenceNumber } = await pageContext();
+  const items = await listAnnouncements(ctx);
 
   return (
-    <Shell organisationName={organisationName} current="/announcements">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/announcements">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="label mb-2">Workforce operations</p>

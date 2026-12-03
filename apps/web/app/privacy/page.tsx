@@ -39,7 +39,11 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-lg font-bold text-ink-brand">1. Data Controller vs. Data Processor roles</h2>
             <p className="mt-2">
-              <strong>VINCE AI LTD</strong> (Company No. 17307271, 128 City Road, London, EC1V 2NX, United Kingdom) (&ldquo;we&rdquo;, &ldquo;us&rdquo;) acts as:
+              <strong>VINCE AI LTD</strong> (Company No. 17307271, 128 City Road, London, EC1V 2NX, United Kingdom · parent website:{" "}
+              <a href="https://www.vinceai.co.uk" target="_blank" rel="noreferrer noopener" className="font-semibold text-ink-brand underline">
+                www.vinceai.co.uk
+              </a>
+              ) (&ldquo;we&rdquo;, &ldquo;us&rdquo;) acts under the <strong>UK General Data Protection Regulation (UK GDPR)</strong>, the <strong>Data Protection Act 2018</strong>, and the <strong>Privacy and Electronic Communications Regulations (PECR)</strong> as:
             </p>
             <ul className="mt-2 list-disc space-y-2 pl-5">
               <li>
@@ -80,16 +84,23 @@ export default function PrivacyPage() {
                 <strong>Billing &amp; VAT records:</strong> Retained for {vatYears} years in line with UK VAT record-keeping obligations.
               </li>
               <li>
-                <strong>Right-to-Work &amp; Sponsor records:</strong> Right-to-work check evidence is structured around employer retention duties (duration of employment plus {rtwYears} years) and Appendix D sponsor records (duration of employment plus at least {sponsorYears} year), subject to the Customer&apos;s own retention instructions.
+                <strong>Right-to-Work &amp; Sponsor records:</strong> Right-to-work check evidence is structured around employer retention duties (duration of employment plus {rtwYears} years per Home Office Code of Practice) and Appendix D sponsor records (duration of employment plus at least {sponsorYears} year, or until inspected by a compliance officer), subject to the Customer&apos;s instructions.
               </li>
               <li>
-                <strong>Immigrant &amp; RTW history integrity:</strong> Right-to-work check entries are append-only within active workspaces so audit history cannot be silently altered.
+                <strong>Immutable audit &amp; check history:</strong> Right-to-work check entries and compliance audit logs are append-only within active workspaces so statutory inspection history cannot be overwritten or tampered with.
               </li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-ink-brand">5. Your UK GDPR rights &amp; complaints</h2>
+            <h2 className="text-lg font-bold text-ink-brand">5. Security, sub-processors &amp; international safeguards</h2>
+            <p className="mt-2">
+              Passwords are salted and hashed with Argon2id, authenticator TOTP secrets are encrypted at rest, and every workspace is tenant-isolated at the database layer. Core infrastructure partners operate strictly as sub-processors under data processing terms (cloud hosting via Vercel, PostgreSQL infrastructure via Supabase, payments via Stripe, and transactional authentication email via Resend).
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-ink-brand">6. Your UK GDPR rights &amp; complaints</h2>
             <p className="mt-2">
               Subject to UK GDPR exemptions, individuals have rights of access, rectification, erasure, restriction, data portability, and objection. Employees whose records are managed by their employer should contact their employer (as Data Controller) first. For account holder requests or data protection enquiries, email{" "}
               <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">

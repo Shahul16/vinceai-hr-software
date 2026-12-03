@@ -2,21 +2,18 @@ import { pageContext } from "@/lib/page-auth";
 import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 import { TimesheetsWorkspace } from "@/components/TimesheetsWorkspace";
-import { listWorkers } from "@/lib/queries";
-import { isDemoDeployment } from "@/lib/env";
-import { demoListTimesheets } from "@/lib/demo-store";
+import { listTimesheets, listWorkers } from "@/lib/queries";
 
 export const metadata = { title: "Timesheets" };
 export const dynamic = "force-dynamic";
 
 export default async function TimesheetsPage() {
-  const { ctx, organisationName } = await pageContext();
-  const workers = await listWorkers(ctx);
-  const entries = isDemoDeployment() ? demoListTimesheets() : [];
+  const { ctx, organisationName, licenceNumber } = await pageContext();
+  const [workers, entries] = await Promise.all([listWorkers(ctx), listTimesheets(ctx)]);
   const totalHours = entries.reduce((sum, e) => sum + e.hours, 0);
 
   return (
-    <Shell organisationName={organisationName} current="/timesheets">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/timesheets">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="label mb-2">Workforce operations</p>

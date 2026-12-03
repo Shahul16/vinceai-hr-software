@@ -5,21 +5,21 @@ import { useState } from "react";
 const ROLES = [
   {
     role: "Authorising Officers",
-    headline: "Clear oversight of sponsor records",
+    headline: "Full oversight before Home Office inspections",
     summary:
-      "See sponsored workers, upcoming visa expiries, and open Home Office SMS duties in one place instead of chasing spreadsheets across departments."
+      "Track Sponsor Licence expiry, CoS headroom, open 10-day worker duties, and 20-day corporate updates without waiting for status emails."
   },
   {
-    role: "HR & People Managers",
-    headline: "One record from hire to exit",
+    role: "HR & People Teams",
+    headline: "Zero duplicate updates across HR and SMS",
     summary:
-      "Enter a salary change, address update, or absence once. HR records stay current and potential sponsor reporting duties are flagged automatically."
+      "Record pay adjustments, work location changes, timesheets, and absences in one place — statutory sponsor checks run automatically behind the scenes."
   },
   {
-    role: "Compliance & Legal Leads",
-    headline: "Inspection-ready evidence trails",
+    role: "Level 1 Users & Legal Leads",
+    headline: "Traceable evidence for every filing",
     summary:
-      "Keep right-to-work checks, Appendix D documents, and recorded SMS submission references linked to each employee with timestamped history."
+      "Review rule-versioned duty traces, record UKVI SMS confirmation references cleanly, and download inspection-ready Appendix D packs in seconds."
   }
 ];
 
@@ -32,60 +32,60 @@ const CAPABILITIES: Array<{
   description: string;
 }> = [
   {
-    title: "Expiry Alerts",
+    title: "Appendix D Inspection Export",
     category: "sponsor",
     groupLabel: "Sponsor Compliance",
-    description: "Advance reminders before passports, visas, right-to-work checks, or Certificates of Sponsorship expire."
+    description: "Download CSV or JSON inspection bundles pairing worker records, CoS figures, RTW checks, and closed SMS references."
   },
   {
-    title: "Right-to-Work Checks",
+    title: "Section 15 Statutory Excuse Log",
     category: "sponsor",
     groupLabel: "Sponsor Compliance",
-    description: "Record verification outcomes, retain historical checks, and schedule follow-ups for time-limited visas."
+    description: "Append-only verification logs for online share codes, IDSP checks, List B follow-ups, and +2 year retention rules."
   },
   {
-    title: "Working-Day Duty Tracker",
+    title: "10 & 20 Working-Day Clocks",
     category: "sponsor",
     groupLabel: "Sponsor Compliance",
-    description: "Computes UKVI reporting deadlines excluding weekends and England & Wales, Scotland, or NI bank holidays."
+    description: "Computes UKVI SMS windows excluding weekends and regional bank holidays across England & Wales, Scotland, and NI."
   },
   {
-    title: "Salary & CoS Alignment",
+    title: "Salary vs CoS Reconciliation",
     category: "sponsor",
     groupLabel: "Sponsor Compliance",
-    description: "Highlights immediately when a salary change diverges from a worker's Certificate of Sponsorship."
+    description: "Detects live salary or role divergence from Certificate of Sponsorship records the moment HR commits an edit."
   },
   {
-    title: "Shared Employee Record",
+    title: "Shared Employment Ledger",
     category: "hr",
     groupLabel: "HR & People",
-    description: "Manage onboarding, contracts, role changes, and offboarding on one source of truth."
+    description: "One authoritative record covering employment status, contracted hours, site location, and role changes."
   },
   {
-    title: "Appendix D Document Vault",
+    title: "Sponsor Licence & AO Register",
     category: "hr",
     groupLabel: "HR & People",
-    description: "Store mandatory sponsor and HR records securely with clear ownership and retention tracking."
+    description: "Maintain licence number, expiry date, annual CoS allocation, and Authorising Officer contact records."
   },
   {
-    title: "Leave & Absence Monitoring",
+    title: "Leave & Unauthorised Absence Alerts",
     category: "operations",
     groupLabel: "Workforce Operations",
-    description: "Manage holiday requests and surface prolonged unauthorised absences that may trigger sponsor reporting."
+    description: "Log holiday, sickness, and unauthorised absences with automated 10-consecutive-working-day UKVI reporting triggers."
   },
   {
-    title: "Audit & SMS Reference History",
+    title: "Timesheets & Staff Notices",
     category: "operations",
     groupLabel: "Workforce Operations",
-    description: "Keep closed duties, recorded SMS submission references, and worker check timelines in one structured record."
+    description: "Maintain auditable shift-hour logs and timestamped workplace announcements across all admin seats."
   }
 ];
 
 const FILTERS: Array<{ id: CapabilityCategory; label: string }> = [
-  { id: "all", label: "All Features" },
+  { id: "all", label: "All Capabilities" },
   { id: "sponsor", label: "Sponsor Compliance" },
-  { id: "hr", label: "HR & People" },
-  { id: "operations", label: "Operations & Audits" }
+  { id: "hr", label: "HR & Records" },
+  { id: "operations", label: "Operations & Exports" }
 ];
 
 export function RolesAndCapabilities() {
@@ -99,9 +99,9 @@ export function RolesAndCapabilities() {
       {/* Role Value Section */}
       <div>
         <div className="max-w-2xl">
-          <span className="label">Built for your compliance team</span>
+          <span className="label">Designed for Key Personnel</span>
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-            Clear responsibilities for every person on your licence
+            Every licence holder stays accountable with shared evidence
           </h2>
         </div>
 
@@ -127,13 +127,13 @@ export function RolesAndCapabilities() {
       <div>
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="label">Platform capabilities</span>
+            <span className="label">Built-in controls</span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-brand sm:text-4xl">
-              Everything you need to manage HR and sponsor duties
+              Mandatory compliance tooling included on every plan
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter features">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter capabilities">
             {FILTERS.map((f) => {
               const active = filter === f.id;
               return (

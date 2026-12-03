@@ -3,8 +3,6 @@ import Image from "next/image";
 import { BrandMark } from "./BrandMark";
 import { SiteFooter } from "./SiteFooter";
 import { ShellMobileNav, type NavItem } from "./ShellMobileNav";
-import { DemoResetButton } from "./DemoResetButton";
-import { isDemoDeployment } from "@/lib/env";
 
 const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", group: "Overview" },
@@ -23,11 +21,10 @@ export function Shell({
 }: {
   children: React.ReactNode;
   organisationName: string;
-  licenceNumber?: string;
+  licenceNumber?: string | undefined;
   current: string;
 }) {
   const groups = [...new Set(NAV.map((n) => n.group))];
-  const demoMode = isDemoDeployment();
 
   return (
     <div className="min-h-screen bg-surface-warm">
@@ -46,11 +43,10 @@ export function Shell({
                   key={n.href}
                   href={n.href}
                   aria-current={current === n.href ? "page" : undefined}
-                  className={`block border-l-2 px-4 py-1.5 text-[13px] transition-colors ${
-                    current === n.href
-                      ? "border-l-ink-brand bg-surface-alt font-semibold text-ink-brand"
-                      : "border-l-transparent text-ink-muted hover:bg-surface-alt hover:text-ink-brand"
-                  }`}
+                  className={`block border-l-2 px-4 py-1.5 text-[13px] transition-colors ${current === n.href
+                    ? "border-l-ink-brand bg-surface-alt font-semibold text-ink-brand"
+                    : "border-l-transparent text-ink-muted hover:bg-surface-alt hover:text-ink-brand"
+                    }`}
                 >
                   {n.label}
                 </Link>
@@ -79,25 +75,10 @@ export function Shell({
               </div>
             </div>
             <div className="flex-1" />
-            {demoMode ? (
-              <span className="rounded-pill border border-edge bg-state-okBg px-2.5 py-1 text-[11.5px] font-semibold text-state-ok">
-                Interactive demo
-              </span>
-            ) : (
-              <form action="/api/auth/logout" method="post">
-                <button className="btn" type="submit">Sign out</button>
-              </form>
-            )}
+            <form action="/api/auth/logout" method="post">
+              <button className="btn" type="submit">Sign out</button>
+            </form>
           </header>
-
-          {demoMode ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge bg-state-infoBg px-6 py-2 text-[12px] text-state-info">
-              <span>
-                Interactive demo workspace — sample data only. Add employees, edit salaries, record RTW checks and discharge duties freely.
-              </span>
-              <DemoResetButton />
-            </div>
-          ) : null}
 
           <main className="flex-1 px-6 py-6">{children}</main>
           <SiteFooter />

@@ -6,24 +6,20 @@ import { StatePill } from "@/components/StatePill";
 import { WorkerEditPanels } from "@/components/WorkerEditPanels";
 import { pageContext } from "@/lib/page-auth";
 import { listWorkers } from "@/lib/queries";
-import { isDemoDeployment } from "@/lib/env";
-import { demoGetEmployeeRecord } from "@/lib/demo-store";
 
 export const metadata = { title: "Worker record" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { ctx, organisationName } = await pageContext();
+  const { ctx, organisationName, licenceNumber } = await pageContext();
   const worker = (await listWorkers(ctx)).find((row) => row.id === id);
   if (!worker) notFound();
 
-  const demoRecord = isDemoDeployment() ? demoGetEmployeeRecord(id) : null;
-  const workLocation = demoRecord?.workLocation ?? "United Kingdom";
   const currentSalaryPounds = Math.round(worker.annualSalaryPence / 100);
 
   return (
-    <Shell organisationName={organisationName} current="/workers">
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/workers">
       <div className="mb-6">
         <Link className="text-[12.5px] text-ink-muted hover:text-ink-brand hover:underline" href="/workers">
           ← Back to sponsor workers
@@ -34,7 +30,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
             <h1 className="text-2xl font-semibold tracking-tight text-ink-brand">
               {worker.forename} {worker.surname}
             </h1>
-            <p className="mt-1 text-[13.5px] text-ink-muted">{worker.jobTitle} · {workLocation}</p>
+            <p className="mt-1 text-[13.5px] text-ink-muted">{worker.jobTitle} · {worker.workLocation ?? "United Kingdom"}</p>
           </div>
           {worker.sponsoredWorker ? <StatePill state="info">Sponsored worker</StatePill> : <StatePill state="mute">Not sponsored</StatePill>}
         </div>
@@ -80,7 +76,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
             )}
           </div>
           <p className="mt-3 text-[13px] text-ink-muted">
-            Checks are append-only. A new assessment supersedes the previous record.
+            Checks are append-only under Home Office Right to Work guidance. A new check supersedes the previous record.
           </p>
         </section>
 
@@ -114,7 +110,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
       <WorkerEditPanels
         workerId={worker.id}
         currentJobTitle={worker.jobTitle}
-        currentWorkLocation={workLocation}
+        currentWorkLocation={worker.workLocation ?? "United Kingdom"}
         currentStatus={worker.status}
         currentSalaryPounds={currentSalaryPounds}
       />

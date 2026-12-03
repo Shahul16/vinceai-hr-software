@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { DemoAnnouncementRecord } from "@/lib/demo-store";
+import type { AnnouncementRow } from "@/lib/queries";
 
-export function AnnouncementsWorkspace({ items }: { items: DemoAnnouncementRecord[] }) {
+export function AnnouncementsWorkspace({ items }: { items: AnnouncementRow[] }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");

@@ -14,14 +14,14 @@ const ON = "2026-09-04";
 describe("pricing", () => {
   it("Essential includes 5 sponsored workers in the base fee", () => {
     const p = getPlan("sponsor_essential");
-    expect(subtotalPence(p, 0)).toBe(2900);
-    expect(subtotalPence(p, 5)).toBe(2900);
+    expect(subtotalPence(p, 0)).toBe(2400);
+    expect(subtotalPence(p, 5)).toBe(2400);
   });
 
   it("Growth includes 20 sponsored workers in the base fee", () => {
     const p = getPlan("sponsor_growth");
-    expect(subtotalPence(p, 0)).toBe(5900);
-    expect(subtotalPence(p, 20)).toBe(5900);
+    expect(subtotalPence(p, 0)).toBe(4500);
+    expect(subtotalPence(p, 20)).toBe(4500);
   });
 
   it("the bundle beats buying the modules separately", () => {
@@ -94,7 +94,7 @@ describe("metering — the 'never peak headcount' promise", () => {
     ];
     const inv = buildDraftInvoice("sponsor_growth", two, period, planList());
     expect(inv.betterPlan?.key).toBe("sponsor_essential");
-    expect(inv.betterPlan?.savesPence).toBe(3000);
+    expect(inv.betterPlan?.savesPence).toBe(2100);
   });
 });
 

@@ -7,9 +7,9 @@ import { StatePill } from "@/components/StatePill";
 type TabId = "overview" | "alerts" | "reporting";
 
 const TABS: Array<{ id: TabId; label: string }> = [
-  { id: "overview", label: "Overview" },
-  { id: "alerts", label: "Expiry Alerts" },
-  { id: "reporting", label: "Sponsor Reporting" }
+  { id: "overview", label: "Obligation Ledger" },
+  { id: "alerts", label: "Statutory Excuses" },
+  { id: "reporting", label: "CoS Alignment" }
 ];
 
 export function InteractiveDashboardPreview({
@@ -35,19 +35,19 @@ export function InteractiveDashboardPreview({
               />
               <div>
                 <div className="text-[13.5px] font-bold leading-tight text-ink-brand">
-                  Northbridge Care Services Ltd
+                  Northbridge Logistics &amp; Care Group Ltd
                 </div>
                 <div className="text-[12px] text-ink-muted">
-                  Sponsor Licence Workspace · Sample View
+                  England &amp; Wales Calendar · Appendix D &amp; SMS Register
                 </div>
               </div>
             </div>
-            <StatePill state="ok">Active monitoring</StatePill>
+            <StatePill state="ok">Inspection ready</StatePill>
           </div>
 
           {/* Interactive view switcher */}
           <div className="border-b border-edge bg-surface-sunk px-4 py-2.5 sm:px-6">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace preview tabs">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace interface tabs">
               {TABS.map((tab) => {
                 const selected = activeTab === tab.id;
                 return (
@@ -76,10 +76,10 @@ export function InteractiveDashboardPreview({
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {[
-                    { label: "Total Employees", value: "24", state: "ok" as const, status: "Up to date" },
-                    { label: "Sponsored Staff", value: "11", state: "info" as const, status: "Tracked" },
-                    { label: "Upcoming Tasks", value: "2", state: "warn" as const, status: "Action due" },
-                    { label: "RTW Follow-ups", value: "1", state: "critical" as const, status: "Due soon" }
+                    { label: "Total Workforce", value: "24", state: "ok" as const, status: "Single record" },
+                    { label: "CoS Holders", value: "11", state: "info" as const, status: "Pay matched" },
+                    { label: "Open SMS Duties", value: "2", state: "warn" as const, status: "Action due" },
+                    { label: "List B Follow-Ups", value: "1", state: "critical" as const, status: "Schedule active" }
                   ].map((item) => (
                     <div key={item.label} className="rounded-lg border border-edge bg-surface p-4">
                       <div className="text-[12px] font-medium text-ink-muted">{item.label}</div>
@@ -93,24 +93,24 @@ export function InteractiveDashboardPreview({
 
                 <div className="rounded-lg border border-edge bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
-                    <div className="text-[14px] font-bold text-ink-brand">Priority Compliance Tasks</div>
-                    <span className="text-[12px] text-ink-muted">Updated automatically from staff records</span>
+                    <div className="text-[14px] font-bold text-ink-brand">Triggered SMS Reporting Queue</div>
+                    <span className="text-[12px] text-ink-muted">Derived atomically from HR changes</span>
                   </div>
                   <div className="mt-3 space-y-2.5 text-[13.5px]">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-edge bg-surface-sunk px-4 py-3">
                       <div>
-                        <span className="font-semibold text-ink-brand">Salary update check — A. Patel</span>
+                        <span className="font-semibold text-ink-brand">UKVI-RPT-SALARY — A. Patel</span>
                         <span className="block text-[12.5px] text-ink-muted">
-                          Pay changed from CoS figure · SMS note prepared for your team
+                          Salary amended above CoS baseline · Record SMS reference once filed
                         </span>
                       </div>
                       <StatePill state="warn">{reportingWorkingDays} working days</StatePill>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-edge bg-surface-sunk px-4 py-3">
                       <div>
-                        <span className="font-semibold text-ink-brand">Right-to-work re-check — M. Okafor</span>
+                        <span className="font-semibold text-ink-brand">RTW-FOLLOWUP — M. Okafor</span>
                         <span className="block text-[12.5px] text-ink-muted">
-                          Time-limited visa · Follow-up share code check due
+                          Time-limited List B permission · Home Office share code re-check due
                         </span>
                       </div>
                       <StatePill state="critical">3 working days left</StatePill>
@@ -125,26 +125,26 @@ export function InteractiveDashboardPreview({
                 <table className="w-full min-w-[540px] text-left text-[13.5px]">
                   <thead className="bg-surface-sunk">
                     <tr>
-                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Employee</th>
-                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Document</th>
-                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Check Status</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Worker</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Check Method</th>
+                      <th className="px-4 py-3 text-[12px] font-semibold text-ink-muted">Excuse Outcome</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-edge">
                     <tr>
                       <td className="px-4 py-3 font-semibold">A. Patel</td>
-                      <td className="px-4 py-3 text-ink-muted">Passport &amp; eVisa Share Code</td>
-                      <td className="px-4 py-3"><StatePill state="ok">Verified</StatePill></td>
+                      <td className="px-4 py-3 text-ink-muted">Online eVisa Share Code</td>
+                      <td className="px-4 py-3"><StatePill state="ok">Time-limited excuse logged</StatePill></td>
                     </tr>
                     <tr>
                       <td className="px-4 py-3 font-semibold">M. Okafor</td>
-                      <td className="px-4 py-3 text-ink-muted">Skilled Worker Permission</td>
-                      <td className="px-4 py-3"><StatePill state="warn">Follow-up due</StatePill></td>
+                      <td className="px-4 py-3 text-ink-muted">List B Permission</td>
+                      <td className="px-4 py-3"><StatePill state="warn">Follow-up scheduled</StatePill></td>
                     </tr>
                     <tr>
                       <td className="px-4 py-3 font-semibold">C. Gallagher</td>
-                      <td className="px-4 py-3 text-ink-muted">UK Passport Check</td>
-                      <td className="px-4 py-3"><StatePill state="ok">Confirmed</StatePill></td>
+                      <td className="px-4 py-3 text-ink-muted">UK Passport / IDSP</td>
+                      <td className="px-4 py-3"><StatePill state="ok">Indefinite statutory excuse</StatePill></td>
                     </tr>
                   </tbody>
                 </table>
@@ -155,26 +155,26 @@ export function InteractiveDashboardPreview({
               <div className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-lg border border-edge bg-surface p-5">
-                    <StatePill state="info">Step 1 · Change entered once</StatePill>
+                    <StatePill state="info">Event Committed</StatePill>
                     <p className="mt-3 text-[15px] font-bold text-ink-brand">
-                      HR updates an employee&apos;s salary
+                      Single HR transaction checks CoS baseline
                     </p>
                     <p className="mt-1.5 text-[13.5px] leading-6 text-ink-muted">
-                      Because HR and sponsor records live together, Vince AI compares the new salary against the Certificate of Sponsorship automatically.
+                      Editing a worker&apos;s salary, job title, or work site compares live employment fields against their Certificate of Sponsorship in the same database write.
                     </p>
                   </div>
                   <div className="rounded-lg border border-edge bg-surface p-5">
-                    <StatePill state="warn">Step 2 · {reportingWorkingDays}-working-day reminder</StatePill>
+                    <StatePill state="warn">UKVI Clock Started</StatePill>
                     <p className="mt-3 text-[15px] font-bold text-ink-brand">
-                      Your team gets a clear SMS checklist
+                      Exact {reportingWorkingDays}-working-day deadline computed
                     </p>
                     <p className="mt-1.5 text-[13.5px] leading-6 text-ink-muted">
-                      We compute the deadline using UK bank holidays, prepare the details, and store your Home Office SMS reference once reported.
+                      Weekends and England, Scotland, or Northern Ireland bank holidays are excluded automatically, with an Appendix D audit trace ready to export.
                     </p>
                   </div>
                 </div>
                 <p className="text-[12.5px] text-ink-muted">
-                  Note: Vince AI Workforce does not submit directly to the Home Office — your Key Personnel file in SMS and record the reference here for inspection readiness.
+                  Notice: Key Personnel file reports directly in the Home Office Sponsorship Management System (SMS) and log the confirmation reference here for inspection audits.
                 </p>
               </div>
             ) : null}

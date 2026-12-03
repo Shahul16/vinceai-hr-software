@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatMoney, type Pence } from "@vw/core";
 import { pageContext } from "@/lib/page-auth";
 import { listWorkers } from "@/lib/queries";
@@ -8,23 +9,38 @@ export const metadata = { title: "Sponsor workers" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkersPage() {
-  const { ctx, organisationName } = await pageContext();
+  const { ctx, organisationName, licenceNumber } = await pageContext();
   const workers = await listWorkers(ctx);
 
   return (
-    <Shell organisationName={organisationName} current="/workers">
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight mb-1">Workers</h1>
-        <p className="text-[13px] text-ink-muted max-w-[70ch]">
-          Salary is shown against the Certificate of Sponsorship figure, because divergence between
-          the two is itself a reportable change — and it is only visible to a system holding both records. Click any worker to edit salary, role, or Right-to-Work checks.
-        </p>
+    <Shell organisationName={organisationName} licenceNumber={licenceNumber} current="/workers">
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight mb-1">Workers</h1>
+          <p className="text-[13px] text-ink-muted max-w-[70ch]">
+            Salary is shown against the Certificate of Sponsorship figure so divergence is caught before an inspection. Click any worker to update salary, role, location, or Right-to-Work checks.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn" href="/api/audit-pack?format=csv">
+            Appendix D CSV
+          </a>
+          <Link className="btn-primary" href="/employees">
+            Add employee
+          </Link>
+        </div>
       </div>
 
       {workers.length === 0 ? (
         <div className="card p-10 text-center">
           <p className="font-semibold mb-1">No workers yet</p>
-          <p className="text-[13px] text-ink-muted">Add your first worker, or import from CSV.</p>
+          <p className="text-[13px] text-ink-muted">
+            Add your first employee or sponsored worker on the{" "}
+            <Link href="/employees" className="font-semibold text-ink-brand underline">
+              Employees
+            </Link>{" "}
+            page.
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto card">

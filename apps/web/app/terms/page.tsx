@@ -36,25 +36,34 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-bold text-ink-brand">1. Who we are</h2>
             <p className="mt-2">
-              Vince AI Workforce is provided by <strong>VINCE AI LTD</strong> (registered in England and Wales, Company No. 17307271, registered office at 128 City Road, London, EC1V 2NX, United Kingdom) (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). These Terms apply to business customers (&ldquo;Customer&rdquo;, &ldquo;you&rdquo;) subscribing to our UK workforce and sponsor record-keeping software. For enquiries, contact{" "}
+              Vince AI Workforce is a product of{" "}
+              <strong>VINCE AI LTD</strong> (registered in England and Wales under the Companies Act 2006, Company No. 17307271; registered office: 128 City Road, London, EC1V 2NX, United Kingdom; parent website:{" "}
+              <a href="https://www.vinceai.co.uk" target="_blank" rel="noreferrer noopener" className="font-semibold text-ink-brand underline">
+                www.vinceai.co.uk
+              </a>
+              ) (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). These Terms govern business-to-business (&ldquo;B2B&rdquo;) access by UK and international employers (&ldquo;Customer&rdquo;, &ldquo;you&rdquo;) to our workforce record-keeping and sponsor compliance software. Enquiries:{" "}
               <a href="mailto:support@vinceai.co.uk" className="font-semibold text-ink-brand underline">
                 support@vinceai.co.uk
+              </a>{" "}
+              or{" "}
+              <a href="mailto:hello@vinceai.co.uk" className="font-semibold text-ink-brand underline">
+                hello@vinceai.co.uk
               </a>
               .
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-ink-brand">2. Software scope — no legal or immigration advice</h2>
+            <h2 className="text-lg font-bold text-ink-brand">2. Software scope — no regulated immigration or legal advice</h2>
             <p className="mt-2">
-              Vince AI Workforce is an administrative record-keeping, deadline-calculation, and workflow software tool. We are not a law firm and are not regulated by the Immigration Advice Authority (IAA) or the Solicitors Regulation Authority (SRA). Nothing in the software, website, or support communications constitutes legal, HR, tax, or immigration advice, assesses whether any individual holds a statutory right to work, or judges the fairness of any employment decision. You remain solely responsible for obtaining qualified legal or immigration advice where judgement is required.
+              Vince AI Workforce provides administrative record-keeping, bank-holiday working-day deadline calculation, and audit-trail software. We are <strong>not</strong> a law firm, barrister chambers, or regulated immigration adviser under section 84 of the <strong>Immigration and Asylum Act 1999</strong>, and we are not regulated by the <strong>Immigration Advice Authority (IAA)</strong> or the <strong>Solicitors Regulation Authority (SRA)</strong>. Nothing in our software, templates, rule summaries, or support replies constitutes immigration, employment, payroll, or tax advice. You must obtain independent advice from an IAA-regulated adviser or SRA-regulated solicitor whenever legal judgement is required (for example, assessing SOC code eligibility, CoS genuineness, or complex TUPE transfers).
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-ink-brand">3. No Home Office submission or compliance guarantee</h2>
+            <h2 className="text-lg font-bold text-ink-brand">3. Home Office SMS boundary &amp; statutory employer responsibilities</h2>
             <p className="mt-2">
-              There is no public API for the UK Home Office Sponsor Management System (SMS). Vince AI Workforce <strong>does not submit reports, applications, or notices to the Home Office or UKVI</strong>. The platform prepares reminders, computes working-day deadlines from published rules, and records the SMS submission references entered by your team. We do not guarantee compliance with Immigration Rules, Home Office sponsor guidance, employment law, or inspection outcomes. Your Authorising Officer and Key Personnel remain solely responsible for verifying employee records and filing required reports on time.
+              The UK Home Office <strong>Sponsorship Management System (SMS)</strong> does not offer a public submission API, and Vince AI Workforce is independent of UK Visas and Immigration (UKVI) and GOV.UK. Accordingly, Vince AI Workforce <strong>does not submit reports, Certificates of Sponsorship (CoS), or applications directly to UKVI</strong>. Our software calculates indicative working-day deadlines (such as 10-working-day sponsored-worker change windows and 20-working-day organisation/Key Personnel windows under Home Office <em>Workers and Temporary Workers: Guidance for Sponsors Part 3</em>), surfaces potential salary or role divergence against entered CoS records, and stores the SMS submission reference numbers your Level 1 Users record. You remain solely responsible for conducting compliant Right to Work checks under section 15 of the <strong>Immigration, Asylum and Nationality Act 2006</strong>, issuing day-one written particulars under section 1 of the <strong>Employment Rights Act 1996</strong>, maintaining Appendix D evidence, and filing accurate reports in SMS.
             </p>
           </section>
 
@@ -116,7 +125,7 @@ export default function TermsPage() {
               </li>
             </ul>
             <p className="mt-3">
-              These Terms are governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction.
+              These Terms (together with our Privacy Notice and any order confirmation) constitute the entire agreement under English law, subject to the <strong>Sale and Supply of Goods and Services / Unfair Contract Terms Act 1977</strong> framework for B2B contracts, and the courts of England and Wales have exclusive jurisdiction.
             </p>
           </section>
         </div>

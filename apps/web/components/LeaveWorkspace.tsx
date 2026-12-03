@@ -4,14 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StatePill } from "@/components/StatePill";
-import type { DemoLeaveRecord } from "@/lib/demo-store";
+import type { LeaveRequestRow } from "@/lib/queries";
 
 export function LeaveWorkspace({
   employees,
   leaves
 }: {
   employees: Array<{ id: string; name: string }>;
-  leaves: DemoLeaveRecord[];
+  leaves: LeaveRequestRow[];
 }) {
   const router = useRouter();
   const todayIso = new Date().toISOString().slice(0, 10);

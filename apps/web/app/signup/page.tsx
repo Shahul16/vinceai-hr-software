@@ -4,7 +4,6 @@ import { SignupForm } from "@/components/SignupForm";
 import { planList, type PlanKey } from "@vw/billing";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
-import { isDemoDeployment } from "@/lib/env";
 
 export const metadata = { title: "Create your account" };
 
@@ -28,21 +27,9 @@ export default async function SignupPage({
               <p className="mt-2 text-sm text-ink-muted">
                 Start your 14-day free trial and manage people and sponsor compliance in one place.
               </p>
-              {isDemoDeployment() ? (
-                <div className="mt-6 rounded-md border border-edge bg-state-infoBg p-4 text-[13px] text-state-info">
-                  <p className="font-semibold">Interactive demo workspace</p>
-                  <p className="mt-1">
-                    Account registration is bypassed in this local demo. Jump straight into the editable sample workspace to test all features.
-                  </p>
-                  <Link className="btn-primary mt-4 inline-flex" href="/dashboard">
-                    Open demo workspace
-                  </Link>
-                </div>
-              ) : (
-                <div className="mt-6">
-                  <SignupForm {...(planKey ? { planKey } : {})} />
-                </div>
-              )}
+              <div className="mt-6">
+                <SignupForm {...(planKey ? { planKey } : {})} />
+              </div>
               <p className="mt-6 text-center text-sm text-ink-muted">
                 Already have an account?{" "}
                 <Link href="/login" className="font-semibold text-ink-brand hover:underline">

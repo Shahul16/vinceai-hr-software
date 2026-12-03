@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { prisma, recordAudit, scopedEmployerFilter } from "@vw/db";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
-import { isDemoDeployment } from "@/lib/env";
-import { demoAddAnnouncement } from "@/lib/demo-store";
 
 export const runtime = "nodejs";
 
@@ -12,13 +12,10 @@ const body = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!isDemoDeployment()) {
-    const auth = await currentContext();
-    if (!auth.ok) return authProblem(auth.failure);
-    const denied = assertCanWrite(auth.ctx);
-    if (denied) return denied;
-    return NextResponse.json({ title: "Not enabled", status: 501 }, { status: 501 });
-  }
+  const auth = await currentContext();
+  if (!auth.ok) return authProblem(auth.failure);
+  const denied = assertCanWrite(auth.ctx);
+  if (denied) return denied;
 
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -28,6 +25,27 @@ export async function POST(req: Request) {
     );
   }
 
-  const item = demoAddAnnouncement(parsed.data);
-  return NextResponse.json(item, { status: 201 });
+  const employer = await prisma.employer.findFirst({
+    where: scopedEmployerFilter(auth.ctx),
+    select: { id: true }
+  });
+
+  const itemId = randomUUID();
+  const createdAtIso = new Date().toISOString().slice(0, 10);
+  const payload = {
+    title: parsed.data.title,
+    body: parsed.data.body,
+    createdAtIso
+  };
+
+  await recordAudit({
+    ctx: auth.ctx,
+    ...(employer ? { employerId: employer.id } : {}),
+    action: "announcement.published",
+    entityType: "Announcement",
+    entityId: itemId,
+    after: payload
+  });
+
+  return NextResponse.json({ id: itemId, ...payload }, { status: 201 });
 }

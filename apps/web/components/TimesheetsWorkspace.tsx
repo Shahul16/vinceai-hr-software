@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatePill } from "@/components/StatePill";
-import type { DemoTimesheetRecord } from "@/lib/demo-store";
+import type { TimesheetRow } from "@/lib/queries";
 
 export function TimesheetsWorkspace({
   employees,
   entries
 }: {
   employees: Array<{ id: string; name: string }>;
-  entries: DemoTimesheetRecord[];
+  entries: TimesheetRow[];
 }) {
   const router = useRouter();
   const todayIso = new Date().toISOString().slice(0, 10);
