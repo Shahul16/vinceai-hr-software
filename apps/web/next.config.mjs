@@ -11,8 +11,13 @@ export default (phase) => ({
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
 
   // Ensure Vercel's output file tracer follows monorepo workspace symlinks
-  // in node_modules/.pnpm for native packages such as @node-rs/argon2.
+  // in node_modules/.pnpm for native packages such as @node-rs/argon2 and Prisma.
   outputFileTracingRoot: path.join(webRoot, "../.."),
+  outputFileTracingIncludes: {
+    "/**/*": [
+      "../../node_modules/.pnpm/@prisma+client@*/node_modules/.prisma/client/**"
+    ]
+  },
 
   reactStrictMode: true,
 

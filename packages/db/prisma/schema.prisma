@@ -12,7 +12,8 @@
 //     3-6 years. Getting this wrong is itself a data protection breach.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
