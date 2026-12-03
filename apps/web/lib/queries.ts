@@ -96,6 +96,39 @@ export interface AnnouncementRow {
   createdAtIso: string;
 }
 
+export interface WorkspaceSettingsData {
+  legalName: string;
+  companyNumber: string;
+  nation: "england_and_wales" | "scotland" | "northern_ireland";
+  licenceNumber: string;
+  licenceExpiresOn: string;
+  cosAllocation: number;
+  cosUsed: number;
+  authorisingOfficerName: string;
+  authorisingOfficerEmail: string;
+}
+
+export interface SubscriptionRow {
+  id: string;
+  planKey: string;
+  status: string;
+  paymentMethod: string;
+  currentPeriodEnd: Date;
+}
+
+export interface InvoiceRow {
+  id: string;
+  invoiceNumber: string;
+  invoiceDate: Date;
+  grossPence: number;
+  status: string;
+}
+
+export interface SubscriptionSummary {
+  subscription: SubscriptionRow | null;
+  invoices: InvoiceRow[];
+}
+
 /** Workers in scope, with everything the list needs in one query. */
 export async function listWorkers(ctx: TenantContext): Promise<WorkerRow[]> {
   if (isDemoDeployment()) {
@@ -204,6 +237,23 @@ export async function listDischargedObligations(
   }) as unknown as Promise<ClosedObligationRow[]>;
 }
 
+interface RawAbsence {
+  id: string;
+  employeeId: string;
+  type: string;
+  startDate: Date;
+  endDate: Date;
+  isAuthorised: boolean;
+  workingDays: number;
+  notes: string | null;
+  employee: { forename: string; surname: string };
+}
+
+interface RawDecisionEvent {
+  entityId: string;
+  after: unknown;
+}
+
 export async function listLeaveRequests(ctx: TenantContext): Promise<LeaveRequestRow[]> {
   if (isDemoDeployment()) return demoListLeaves();
   const [absences, decisions] = await Promise.all([
@@ -212,12 +262,12 @@ export async function listLeaveRequests(ctx: TenantContext): Promise<LeaveReques
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { employee: { select: { forename: true, surname: true } } }
-    }),
+    }) as unknown as Promise<RawAbsence[]>,
     prisma.auditEvent.findMany({
       where: { organisationId: ctx.organisationId, action: { in: ["leave.requested", "leave.decided"] } },
       orderBy: { occurredAt: "asc" },
       select: { entityId: true, after: true }
-    })
+    }) as unknown as Promise<RawDecisionEvent[]>
   ]);
 
   const statusMap = new Map<string, "pending" | "approved" | "declined">();
@@ -290,9 +340,15 @@ export async function listTimesheets(ctx: TenantContext): Promise<TimesheetRow[]
     .filter((v): v is TimesheetRow => v !== null);
 }
 
+interface RawAnnouncementEvent {
+  entityId: string;
+  occurredAt: Date;
+  after: unknown;
+}
+
 export async function listAnnouncements(ctx: TenantContext): Promise<AnnouncementRow[]> {
   if (isDemoDeployment()) return demoListAnnouncements();
-  const rows = await prisma.auditEvent.findMany({
+  const rows = (await prisma.auditEvent.findMany({
     where: {
       organisationId: ctx.organisationId,
       entityType: "Announcement",
@@ -301,10 +357,10 @@ export async function listAnnouncements(ctx: TenantContext): Promise<Announcemen
     orderBy: { occurredAt: "desc" },
     take: 50,
     select: { entityId: true, occurredAt: true, after: true }
-  });
+  })) as unknown as RawAnnouncementEvent[];
 
   return rows
-    .map((r) => {
+    .map((r): AnnouncementRow | null => {
       const data = r.after as { title?: string; body?: string; createdAtIso?: string } | null;
       if (!data?.title || !data.body) return null;
       return {
@@ -317,9 +373,22 @@ export async function listAnnouncements(ctx: TenantContext): Promise<Announcemen
     .filter((v): v is AnnouncementRow => v !== null);
 }
 
-export async function getWorkspaceSettings(ctx: TenantContext) {
+interface RawEmployerSettings {
+  legalName: string;
+  companyNumber: string | null;
+  nation: "england_and_wales" | "scotland" | "northern_ireland";
+  sponsorLicences: Array<{
+    licenceNumber: string;
+    expiresOn: Date;
+    cosAllocation: number;
+    cosUsed: number;
+    keyPersonnel: Array<{ personName: string; email: string }>;
+  }>;
+}
+
+export async function getWorkspaceSettings(ctx: TenantContext): Promise<WorkspaceSettingsData | null> {
   if (isDemoDeployment()) return null;
-  const employer = await prisma.employer.findFirst({
+  const employer = (await prisma.employer.findFirst({
     where: scopedEmployerFilter(ctx),
     include: {
       sponsorLicences: {
@@ -333,7 +402,7 @@ export async function getWorkspaceSettings(ctx: TenantContext) {
         }
       }
     }
-  });
+  })) as unknown as RawEmployerSettings | null;
   if (!employer) return null;
   const lic = employer.sponsorLicences[0] ?? null;
   const ao = lic?.keyPersonnel[0] ?? null;
@@ -350,18 +419,18 @@ export async function getWorkspaceSettings(ctx: TenantContext) {
   };
 }
 
-export async function getSubscriptionSummary(ctx: TenantContext) {
+export async function getSubscriptionSummary(ctx: TenantContext): Promise<SubscriptionSummary> {
   if (isDemoDeployment()) return { subscription: null, invoices: [] };
   const [subscription, invoices] = await Promise.all([
     prisma.subscription.findFirst({
       where: { organisationId: ctx.organisationId },
       orderBy: { updatedAt: "desc" }
-    }),
+    }) as unknown as Promise<SubscriptionRow | null>,
     prisma.invoice.findMany({
       where: { organisationId: ctx.organisationId },
       orderBy: { invoiceDate: "desc" },
       take: 24
-    })
+    }) as unknown as Promise<InvoiceRow[]>
   ]);
   return { subscription, invoices };
 }

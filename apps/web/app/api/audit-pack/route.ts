@@ -11,6 +11,21 @@ function csvCell(value: string | number | null | undefined): string {
   return `"${s.replaceAll('"', '""')}"`;
 }
 
+interface RawAuditEmployer {
+  legalName: string;
+  companyNumber: string | null;
+  nation: string;
+  sponsorLicences: Array<{
+    id: string;
+    licenceNumber: string;
+    rating: string;
+    expiresOn: Date;
+    cosAllocation: number;
+    cosUsed: number;
+    keyPersonnel: Array<{ role: string; personName: string; email: string }>;
+  }>;
+}
+
 /**
  * Generates an inspection-ready Home Office Appendix D & Right-to-Work
  * evidence summary for the authenticated tenant organisation.
@@ -30,7 +45,7 @@ export async function GET(req: Request) {
           include: { keyPersonnel: { where: { endedOn: null } } }
         }
       }
-    }),
+    }) as unknown as Promise<RawAuditEmployer | null>,
     listWorkers(auth.ctx),
     listOpenObligations(auth.ctx),
     listDischargedObligations(auth.ctx, 100)
