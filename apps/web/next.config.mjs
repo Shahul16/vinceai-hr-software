@@ -39,6 +39,10 @@ export default (phase) => ({
   // transpiled workspace package, so the native module is externalised at the
   // webpack level too. Without this the build dies parsing a .node binary.
   webpack: (config, { isServer }) => {
+    if (process.env["VERCEL"]) {
+      // Avoid stale Vercel build-cache symlink corruption in pnpm monorepos during /_not-found prerendering.
+      config.cache = false;
+    }
     config.resolve.alias = {
       ...config.resolve.alias,
       "@": webRoot
