@@ -42,12 +42,13 @@
    ```bash
    TEST_DATABASE_URL="$DATABASE_URL" pnpm test
    ```
-4. **Encrypted manual backup & restore check:**
+4. **Encrypted & HMAC-authenticated manual backup & restore check:**
    ```bash
    BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh ./backups
    BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh --verify ./backups/vince-workforce-<timestamp>.dump.enc
    RESTORE_CONFIRM=YES BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh --restore ./backups/vince-workforce-<timestamp>.dump.enc "$LOCAL_RESTORE_DATABASE_URL"
    ```
+   Every backup writes `.dump.enc`, `.sha256`, and a PBKDF2-derived Encrypt-then-MAC `.hmac` tag verified with `timingSafeEqual` prior to decryption.
 
 ---
 
@@ -55,7 +56,7 @@
 
 The repository code is hardened, tested, and verified locally without mutating live infrastructure. **Explicit founder/CTO approval is required before executing any of the following actions:**
 
-1. **Merging PR #1** (`fix/production-readiness` → `main`) after verifying all PR checks (`CI / verify`, `CodeQL`, `Vercel` preview) are green.
-2. **Applying pending Prisma migrations & `hardening.sql`** to live `vinceai-hr-software-db` (after running `./scripts/backup-encrypted.sh` first).
-3. **Updating live Vercel environment variables** (`DATABASE_URL` with least-privilege `vw_app`, `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `CRON_SECRET`, `STRIPE_TEST_MODE_ONLY`, `COMMERCIAL_ONBOARDING_ENABLED`) and rotating previously exposed credentials.
+1. **Merging PR #1** (`fix/production-readiness` → `main` — note merging to `main` triggers an automatic Vercel Production deployment).
+2. **Baseline + migrating live `vinceai-hr-software-db` (`fttzrpdflrgkgufzwzkb`)**: run `./scripts/backup-encrypted.sh` first, baseline existing initial schema via `prisma migrate resolve --applied 20260906000000_init` (`_prisma_migrations` is currently absent), then apply the remaining 6 pending migrations and `hardening.sql`.
+3. **Updating live Vercel environment variables** (`DATABASE_URL` with least-privilege `vw_app`, rotated `DIRECT_DATABASE_URL` with secret comment cleared, `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `CRON_SECRET`, `STRIPE_TEST_MODE_ONLY=true`, `COMMERCIAL_ONBOARDING_ENABLED=false`).
 4. **Enabling real user onboarding or UK/EEA data residency migration** (requires London `eu-west-2` database provisioning, Cloudflare R2 EU jurisdiction bucket, and upgrade off non-commercial Vercel Hobby).

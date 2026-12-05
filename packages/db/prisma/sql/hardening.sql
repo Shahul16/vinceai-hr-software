@@ -27,7 +27,8 @@ SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    IF current_setting('app.retention_purge', true) = 'authorized'
+    IF current_user <> 'vw_app'
+       AND current_setting('app.retention_purge', true) = 'authorized'
        AND to_jsonb(OLD) ? 'retainUntil'
        AND (to_jsonb(OLD)->>'retainUntil') IS NOT NULL
        AND (to_jsonb(OLD)->>'retainUntil')::date < CURRENT_DATE THEN
@@ -42,9 +43,19 @@ BEGIN
         RETURN NEW;
       END IF;
       IF TG_TABLE_NAME = 'DocumentObject' THEN
+        IF NEW."retainUntil" IS DISTINCT FROM OLD."retainUntil" THEN
+          IF current_user = 'vw_app' OR NEW."retainUntil" < OLD."retainUntil" THEN
+            RAISE EXCEPTION 'Statutory retainUntil on DocumentObject cannot be shortened or modified by vw_app';
+          END IF;
+        END IF;
         IF (to_jsonb(NEW) - 'retainUntil' - 'deletedAt') = (to_jsonb(OLD) - 'retainUntil' - 'deletedAt') THEN
           IF (NEW."deletedAt" IS NOT DISTINCT FROM OLD."deletedAt")
-             OR (current_setting('app.retention_purge', true) = 'authorized' AND OLD."retainUntil" < CURRENT_DATE) THEN
+             OR (
+               OLD."deletedAt" IS NULL
+               AND NEW."deletedAt" IS NOT NULL
+               AND current_setting('app.retention_purge', true) = 'authorized'
+               AND OLD."retainUntil" < CURRENT_DATE
+             ) THEN
             RETURN NEW;
           END IF;
         END IF;
@@ -79,6 +90,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vw_app') THEN
     CREATE ROLE vw_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vw_retention_admin') THEN
+    CREATE ROLE vw_retention_admin NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
     REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
@@ -110,9 +124,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO vw_app;
 REVOKE UPDATE, DELETE ON "AuditEvent" FROM vw_app;
 GRANT SELECT, INSERT ON "AuditEvent" TO vw_app;
 REVOKE DELETE ON "RightToWorkCheck", "ImmigrationDocument", "DocumentObject" FROM vw_app;
+REVOKE UPDATE ON "DocumentObject" FROM vw_app;
 GRANT SELECT, INSERT, UPDATE ("supersededById") ON "RightToWorkCheck" TO vw_app;
 GRANT SELECT, INSERT, UPDATE ("supersededById") ON "ImmigrationDocument" TO vw_app;
-GRANT SELECT, INSERT, UPDATE ("supersededById", "deletedAt", "retainUntil") ON "DocumentObject" TO vw_app;
+GRANT SELECT, INSERT, UPDATE ("supersededById", "deletedAt") ON "DocumentObject" TO vw_app;
 
 -- ── 4. Tenant RLS context helper functions ───────────────────────────────
 CREATE OR REPLACE FUNCTION public.vw_current_org_id()

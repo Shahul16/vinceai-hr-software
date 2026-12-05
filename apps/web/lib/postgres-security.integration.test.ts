@@ -393,6 +393,47 @@ describe.runIf(Boolean(TEST_DB_URL))("PostgreSQL security, RLS, MFA, R2, billing
     await expect(purgeExpiredDocument({ ctx: ctxA1, documentId: doc.id, storage: mockR2 })).rejects.toBeInstanceOf(RetentionActiveError);
     await expect(prisma.$executeRaw`DELETE FROM "DocumentObject" WHERE id = ${doc.id}`).rejects.toThrow();
 
+    // Restricted role `vw_app` cannot alter retainUntil, self-authorise deletion, or disable RLS
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL ROLE vw_app`;
+        await tx.$executeRaw`SELECT set_config('app.organisation_id', ${orgAId}, true)`;
+        await tx.$executeRaw`UPDATE "DocumentObject" SET "retainUntil" = '2020-01-01'::date WHERE id = ${doc.id}`;
+      })
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL ROLE vw_app`;
+        await tx.$executeRaw`
+          SELECT
+            set_config('app.organisation_id', ${orgAId}, true),
+            set_config('app.retention_purge', 'authorized', true)
+        `;
+        await tx.$executeRaw`DELETE FROM "DocumentObject" WHERE id = ${doc.id}`;
+      })
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL ROLE vw_app`;
+        await tx.$executeRaw`
+          SELECT
+            set_config('app.organisation_id', ${orgAId}, true),
+            set_config('app.retention_purge', 'authorized', true)
+        `;
+        await tx.$executeRaw`UPDATE "DocumentObject" SET "deletedAt" = now() WHERE id = ${doc.id}`;
+      })
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL ROLE vw_app`;
+        await tx.$executeRaw`SET LOCAL row_security = off`;
+        return tx.employee.findMany({ select: { id: true } });
+      })
+    ).rejects.toThrow();
+
     // AuditEvent is insert-only even for superuser trigger
     const auditRow = await prisma.auditEvent.findFirstOrThrow({ where: { organisationId: orgAId }, select: { id: true } });
     await expect(prisma.$executeRaw`DELETE FROM "AuditEvent" WHERE id = ${auditRow.id}`).rejects.toThrow();
