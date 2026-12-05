@@ -29,19 +29,66 @@ export class NotFoundError extends Error {
   }
 }
 
-const activeTenantTx = new AsyncLocalStorage<Prisma.TransactionClient>();
-const activeSystemTx = new AsyncLocalStorage<Prisma.TransactionClient>();
+export class InvalidTenantContextError extends Error {
+  constructor(detail: string) {
+    super(`Invalid tenant context: ${detail}`);
+    this.name = "InvalidTenantContextError";
+  }
+}
+
+export class TenantContextConflictError extends Error {
+  constructor(detail: string) {
+    super(`Tenant context conflict: ${detail}`);
+    this.name = "TenantContextConflictError";
+  }
+}
+
+const VALID_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+function validateContextIdentifier(label: string, value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed !== value || !VALID_ID_RE.test(trimmed)) {
+    throw new InvalidTenantContextError(`${label} contains disallowed characters or is empty`);
+  }
+  return trimmed;
+}
+
+function sameTenantScope(a: TenantContext, b: TenantContext): boolean {
+  if (a.organisationId !== b.organisationId || a.userId !== b.userId) return false;
+  if (a.employerIds.length !== b.employerIds.length) return false;
+  return a.employerIds.every((id, index) => id === b.employerIds[index]);
+}
+
+const activeTenantTx = new AsyncLocalStorage<{
+  tx: Prisma.TransactionClient;
+  ctx: TenantContext;
+}>();
+const activeSystemTx = new AsyncLocalStorage<{
+  tx: Prisma.TransactionClient;
+  mode: "auth_lookup" | "billing_webhook" | "cron_job";
+}>();
+
+const ALLOWED_SYSTEM_MODES = new Set(["auth_lookup", "billing_webhook", "cron_job"]);
 
 export async function applyTenantSessionVars(
   tx: Prisma.TransactionClient,
   ctx: Pick<TenantContext, "organisationId" | "employerIds" | "userId">
 ): Promise<void> {
-  const employerScope = ctx.employerIds.join(",");
+  const organisationId = validateContextIdentifier("organisationId", ctx.organisationId);
+  const userId = validateContextIdentifier("userId", ctx.userId);
+  const employerScope = ctx.employerIds
+    .map((id) => validateContextIdentifier("employerId", id))
+    .join(",");
+
   await tx.$executeRaw`
     SELECT
-      set_config('app.organisation_id', ${ctx.organisationId}, true),
+      set_config('app.organisation_id', ${organisationId}, true),
       set_config('app.employer_ids', ${employerScope}, true),
-      set_config('app.user_id', ${ctx.userId}, true)
+      set_config('app.user_id', ${userId}, true),
+      set_config('app.auth_lookup', 'false', true),
+      set_config('app.billing_webhook', 'false', true),
+      set_config('app.cron_job', 'false', true),
+      set_config('app.retention_purge', '', true)
   `;
 }
 
@@ -51,12 +98,16 @@ export async function withTenantContext<T>(
 ): Promise<T> {
   const current = activeTenantTx.getStore();
   if (current) {
-    await applyTenantSessionVars(current, ctx);
-    return fn(current);
+    if (!sameTenantScope(current.ctx, ctx)) {
+      throw new TenantContextConflictError(
+        "Refusing to switch tenant identity or employer scope inside an active tenant transaction"
+      );
+    }
+    return fn(current.tx);
   }
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     await applyTenantSessionVars(tx, ctx);
-    return activeTenantTx.run(tx, () => fn(tx));
+    return activeTenantTx.run({ tx, ctx }, () => fn(tx));
   });
 }
 
@@ -64,14 +115,35 @@ export async function withSystemContext<T>(
   mode: "auth_lookup" | "billing_webhook" | "cron_job",
   fn: (tx: Prisma.TransactionClient) => Promise<T>
 ): Promise<T> {
+  if (!ALLOWED_SYSTEM_MODES.has(mode)) {
+    throw new InvalidTenantContextError(`Unsupported system mode: ${mode}`);
+  }
+  if (activeTenantTx.getStore()) {
+    throw new TenantContextConflictError(
+      `Cannot activate privileged system context (${mode}) inside a tenant transaction`
+    );
+  }
   const current = activeSystemTx.getStore();
   if (current) {
-    await current.$executeRaw`SELECT set_config(${`app.${mode}`}, 'true', true)`;
-    return fn(current);
+    if (current.mode !== mode) {
+      throw new TenantContextConflictError(
+        `Cannot nest privileged system mode (${mode}) inside active (${current.mode})`
+      );
+    }
+    return fn(current.tx);
   }
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    await tx.$executeRaw`SELECT set_config(${`app.${mode}`}, 'true', true)`;
-    return activeSystemTx.run(tx, () => fn(tx));
+    await tx.$executeRaw`
+      SELECT
+        set_config('app.organisation_id', '', true),
+        set_config('app.employer_ids', '', true),
+        set_config('app.user_id', '', true),
+        set_config('app.auth_lookup', ${mode === "auth_lookup" ? "true" : "false"}, true),
+        set_config('app.billing_webhook', ${mode === "billing_webhook" ? "true" : "false"}, true),
+        set_config('app.cron_job', ${mode === "cron_job" ? "true" : "false"}, true),
+        set_config('app.retention_purge', '', true)
+    `;
+    return activeSystemTx.run({ tx, mode }, () => fn(tx));
   });
 }
 
@@ -95,7 +167,7 @@ export async function withRetentionPurgeContext<T>(
 }
 
 export function currentActiveTx(): Prisma.TransactionClient | undefined {
-  return activeTenantTx.getStore() ?? activeSystemTx.getStore();
+  return activeTenantTx.getStore()?.tx ?? activeSystemTx.getStore()?.tx;
 }
 
 export function scopedEmployerFilter(ctx: TenantContext) {
@@ -140,9 +212,14 @@ export function tenantClient(ctx: TenantContext): PrismaClient {
             return delegate[operation](args);
           };
 
-          const existingTx = activeTenantTx.getStore();
-          if (existingTx) {
-            return executeOnTx(existingTx);
+          const existing = activeTenantTx.getStore();
+          if (existing) {
+            if (!sameTenantScope(existing.ctx, ctx)) {
+              throw new TenantContextConflictError(
+                "Refusing to run tenantClient for a different tenant inside an active transaction"
+              );
+            }
+            return executeOnTx(existing.tx);
           }
 
           return withTenantContext(ctx, executeOnTx);

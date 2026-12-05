@@ -127,13 +127,24 @@ if [[ "${1:-}" == "--restore" ]]; then
     echo "Error: Refusing non-local restore target without ALLOW_REMOTE_RESTORE=YES." >&2
     exit 1
   fi
+  if command -v psql >/dev/null 2>&1; then
+    existing_tables="$(psql "$target_url" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null || echo "0")"
+    if [[ "${existing_tables:-0}" -gt 0 && "${ALLOW_DESTRUCTIVE_RESTORE:-}" != "YES" ]]; then
+      echo "Error: Target database already has $existing_tables table(s). Set ALLOW_DESTRUCTIVE_RESTORE=YES only for manual break-glass overwrite." >&2
+      exit 1
+    fi
+  fi
   get_passphrase
   verify_integrity_or_fail "$enc_file"
   tmp_dump="$(mktemp "${TMPDIR:-/tmp}/vw-restore-XXXXXX.dump")"
   trap 'rm -f "$tmp_dump"' EXIT
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
     -pass env:BACKUP_PASSPHRASE -in "$enc_file" -out "$tmp_dump"
-  pg_restore --no-owner --no-privileges --clean --if-exists --dbname="$target_url" "$tmp_dump"
+  restore_args=(--no-owner --no-privileges)
+  if [[ "${ALLOW_DESTRUCTIVE_RESTORE:-}" == "YES" ]]; then
+    restore_args+=(--clean --if-exists)
+  fi
+  pg_restore "${restore_args[@]}" --dbname="$target_url" "$tmp_dump"
   echo "Restored authenticated encrypted backup cleanly from $enc_file (re-run 'pnpm db:harden' if restoring to a fresh database to ensure vw_app role grants)."
   exit 0
 fi

@@ -83,6 +83,18 @@ jobs:
             exit 1
           fi
 
+      - name: No untrusted raw SQL or direct tenant GUC tampering
+        run: |
+          if grep -rnE '\$(execute|query)RawUnsafe' apps packages --include="*.ts" --include="*.tsx" | grep -v node_modules; then
+            echo "::error::Unsafe dynamic raw SQL detected. Use Prisma delegates or tagged template queries."
+            exit 1
+          fi
+          if grep -rnE "set_config\(" apps packages --include="*.ts" --include="*.tsx" \
+               | grep -v node_modules | grep -v "\.test\.ts" | grep -v "packages/db/src/tenancy.ts"; then
+            echo "::error::Direct Postgres set_config() call outside packages/db/src/tenancy.ts."
+            exit 1
+          fi
+
       - name: No premature HMRC recognition claim
         run: |
           if grep -rniE "hmrc[- ]recognised|hmrc[- ]recognized|hmrc approved" \

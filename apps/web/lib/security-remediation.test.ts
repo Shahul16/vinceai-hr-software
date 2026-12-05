@@ -6,7 +6,7 @@ import {
   CronUnauthorizedError,
   verifyCronSecret
 } from "@/lib/compliance-cron-service";
-import { isCommercialOnboardingEnabled } from "@/lib/env";
+import { assertEnv, isCommercialOnboardingEnabled } from "@/lib/env";
 import { redactValue, sanitiseLogString } from "@/lib/logger";
 import {
   DocumentValidationError,
@@ -218,6 +218,40 @@ describe("zero-cost commercial freeze and dev memory storage", () => {
       else envMutable["NODE_ENV"] = prevNodeEnv;
       if (prevSecret === undefined) delete envMutable["AUTH_SECRET"];
       else envMutable["AUTH_SECRET"] = prevSecret;
+    }
+  });
+
+  it("enforces STRIPE_TEST_MODE_ONLY and blocks sk_live_ at assertEnv() startup", () => {
+    const envMutable = process.env as Record<string, string | undefined>;
+    const saved = {
+      NODE_ENV: envMutable["NODE_ENV"],
+      APP_URL: envMutable["APP_URL"],
+      DATABASE_URL: envMutable["DATABASE_URL"],
+      AUTH_SECRET: envMutable["AUTH_SECRET"],
+      MFA_ENCRYPTION_KEY: envMutable["MFA_ENCRYPTION_KEY"],
+      STRIPE_SECRET_KEY: envMutable["STRIPE_SECRET_KEY"],
+      STRIPE_TEST_MODE_ONLY: envMutable["STRIPE_TEST_MODE_ONLY"],
+      ALLOW_PUBLIC_DEMO: envMutable["ALLOW_PUBLIC_DEMO"]
+    };
+    try {
+      envMutable["NODE_ENV"] = "production";
+      envMutable["APP_URL"] = "https://staging.example.test";
+      envMutable["DATABASE_URL"] = "postgresql://vw_app:localpass@127.0.0.1:5432/vw";
+      envMutable["AUTH_SECRET"] = "test-secret-at-least-32-characters-long";
+      envMutable["MFA_ENCRYPTION_KEY"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+      envMutable["STRIPE_TEST_MODE_ONLY"] = "true";
+      envMutable["ALLOW_PUBLIC_DEMO"] = "false";
+
+      envMutable["STRIPE_SECRET_KEY"] = "sk_test_safe";
+      expect(() => assertEnv()).not.toThrow();
+
+      envMutable["STRIPE_SECRET_KEY"] = "sk_live_testonly";
+      expect(() => assertEnv()).toThrow(/LIVE key is blocked/i);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete envMutable[k];
+        else envMutable[k] = v;
+      }
     }
   });
 });

@@ -13,7 +13,20 @@ import {
   resolveSession,
   revokeAllSessionsForUser
 } from "@vw/auth";
-import { NotFoundError, assertEmployeeInScope, prisma, recordAudit, scopedEmployerFilter, tenantClient, withAuthContext, type TenantContext } from "@vw/db";
+import {
+  InvalidTenantContextError,
+  NotFoundError,
+  TenantContextConflictError,
+  assertEmployeeInScope,
+  prisma,
+  recordAudit,
+  scopedEmployerFilter,
+  tenantClient,
+  withAuthContext,
+  withCronContext,
+  withTenantContext,
+  type TenantContext
+} from "@vw/db";
 import { runDailyComplianceCron } from "@/lib/compliance-cron-service";
 import {
   getSignedDownloadForDocument,
@@ -533,5 +546,67 @@ describe.runIf(Boolean(TEST_DB_URL))("PostgreSQL security, RLS, MFA, R2, billing
     // 6. getTenantContext returns org context cleanly
     const resolvedCtx = await getTenantContext(ownerAId);
     expect(resolvedCtx.organisationId).toBe(orgAId);
+
+    // 7. Adversarial tenant-context injection & privilege escalation guards
+    await expect(
+      withTenantContext(
+        { userId: ownerAId, organisationId: orgAId, employerIds: [`${empA1Id},${empA2Id}`], role: "admin" },
+        async () => "unreachable"
+      )
+    ).rejects.toBeInstanceOf(InvalidTenantContextError);
+
+    await expect(
+      withTenantContext(
+        { userId: ownerAId, organisationId: "", employerIds: [], role: "owner" },
+        async () => "unreachable"
+      )
+    ).rejects.toBeInstanceOf(InvalidTenantContextError);
+
+    const ctxA: TenantContext = { userId: ownerAId, organisationId: orgAId, employerIds: [empA1Id], role: "admin" };
+    const ctxOther: TenantContext = { userId: ownerAId, organisationId: orgBId, employerIds: [], role: "owner" };
+
+    await expect(
+      withTenantContext(ctxA, async () =>
+        withTenantContext(ctxOther, async () => "cross-tenant-escape")
+      )
+    ).rejects.toBeInstanceOf(TenantContextConflictError);
+
+    await expect(
+      withTenantContext(ctxA, async () =>
+        tenantClient(ctxOther).employee.findMany({ select: { id: true } })
+      )
+    ).rejects.toBeInstanceOf(TenantContextConflictError);
+
+    await expect(
+      withTenantContext(ctxA, async () =>
+        withAuthContext(async () => "auth-escalation")
+      )
+    ).rejects.toBeInstanceOf(TenantContextConflictError);
+
+    await expect(
+      withTenantContext(ctxA, async () =>
+        withCronContext(async () => "cron-escalation")
+      )
+    ).rejects.toBeInstanceOf(TenantContextConflictError);
+
+    // Confirm tenant transaction resets privileged GUCs and vw_app cannot SET ROLE vw_retention_admin
+    const gucCheck = await withTenantContext(ctxA, async (tx) => {
+      await tx.$executeRaw`SET LOCAL ROLE vw_app`;
+      return tx.$queryRaw<Array<{ auth: string; cron: string; billing: string; is_ret: boolean }>>`
+        SELECT
+          current_setting('app.auth_lookup', true) AS auth,
+          current_setting('app.cron_job', true) AS cron,
+          current_setting('app.billing_webhook', true) AS billing,
+          pg_has_role('vw_app', 'vw_retention_admin', 'MEMBER') AS is_ret
+      `;
+    });
+    expect(gucCheck[0]).toEqual({ auth: "false", cron: "false", billing: "false", is_ret: false });
+
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL SESSION AUTHORIZATION vw_app`;
+        await tx.$executeRaw`SET LOCAL ROLE vw_retention_admin`;
+      })
+    ).rejects.toThrow();
   });
 });
