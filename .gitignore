@@ -3,9 +3,12 @@ node_modules/
 .next-dev/
 dist/
 .turbo/
+.vercel/
 *.tsbuildinfo
 .env
-.env.local
-.env*.local
+.env.*
+!.env.example
+*.pem
+*.key
 coverage/
 .DS_Store

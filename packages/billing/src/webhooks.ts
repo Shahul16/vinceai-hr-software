@@ -4,16 +4,25 @@ import { stripe } from "./stripe";
 /**
  * Stripe webhooks. Two rules govern this file:
  *
- *  1. VERIFY THE SIGNATURE FIRST, always, on the RAW body. An unverified
- *     webhook is an unauthenticated request that can grant a subscription.
- *  2. BE IDEMPOTENT. Stripe retries, and a duplicate delivery must not
- *     activate a plan twice or send a second dunning email. The caller
- *     records `event.id` and drops anything already seen.
+ *  1. VERIFY THE SIGNATURE FIRST, always, on the RAW body.
+ *  2. BE IDEMPOTENT. Stripe retries; a duplicate delivery must never activate
+ *     a plan twice or fire a second dunning email.
  */
 
 export type BillingEvent =
   | { type: "subscription_activated"; organisationId: string; planKey: string; subscriptionId: string; customerId: string; currentPeriodEnd: number }
-  | { type: "subscription_updated"; subscriptionId: string; planKey: string | null; status: string; currentPeriodEnd: number }
+  | {
+      type: "subscription_updated";
+      subscriptionId: string;
+      customerId: string;
+      organisationId: string | null;
+      planKey: string | null;
+      meteredItemId: string | null;
+      status: string;
+      currentPeriodStart: number;
+      currentPeriodEnd: number;
+      cancelAtPeriodEnd: boolean;
+    }
   | { type: "subscription_cancelled"; subscriptionId: string; endsAt: number }
   | { type: "payment_succeeded"; invoiceId: string; customerId: string; amountPaidPence: number }
   | { type: "payment_failed"; invoiceId: string; customerId: string; attemptCount: number; nextAttemptAt: number | null; reason: string }
@@ -30,13 +39,29 @@ export function verifyAndParse(rawBody: string | Buffer, signature: string): Str
   return stripe().webhooks.constructEvent(rawBody, signature, secret);
 }
 
+export function extractMeteredItemId(
+  items: Stripe.SubscriptionItem[] | undefined,
+  envSource: Record<string, string | undefined> = process.env
+): string | null {
+  if (!items || items.length === 0) return null;
+  const knownMeteredPriceIds = new Set(
+    Object.entries(envSource)
+      .filter(([k, v]) => k.startsWith("STRIPE_PRICE_") && k.endsWith("_METERED") && Boolean(v))
+      .map(([, v]) => v!)
+  );
+
+  const match =
+    items.find((item) => item.price?.recurring?.usage_type === "metered") ??
+    items.find((item) => item.price?.id && knownMeteredPriceIds.has(item.price.id));
+
+  return match?.id ?? null;
+}
+
 export function toBillingEvent(event: Stripe.Event): BillingEvent {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object as Stripe.Checkout.Session;
       const customerId = typeof s.customer === "string" ? s.customer : (s.customer?.id ?? "");
-      // Delayed-notification methods (such as Bacs Direct Debit) complete checkout
-      // while payment_status is still "unpaid"; wait for async_payment_succeeded.
       if (s.payment_status === "unpaid" && !s.subscription) {
         return { type: "mandate_pending", customerId, setupIntentId: s.id };
       }
@@ -68,14 +93,20 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
         reason: "Async checkout payment failed"
       };
     }
+    case "customer.subscription.created":
     case "customer.subscription.updated": {
       const sub = event.data.object as Stripe.Subscription;
       return {
         type: "subscription_updated",
         subscriptionId: sub.id,
+        customerId: typeof sub.customer === "string" ? sub.customer : (sub.customer?.id ?? ""),
+        organisationId: sub.metadata?.["organisationId"] ?? null,
         planKey: sub.metadata?.["planKey"] ?? null,
+        meteredItemId: extractMeteredItemId(sub.items?.data),
         status: sub.status,
-        currentPeriodEnd: sub.current_period_end
+        currentPeriodStart: sub.current_period_start,
+        currentPeriodEnd: sub.current_period_end,
+        cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end)
       };
     }
     case "customer.subscription.deleted": {
@@ -100,8 +131,6 @@ export function toBillingEvent(event: Stripe.Event): BillingEvent {
         reason: inv.last_finalization_error?.message ?? "Payment failed"
       };
     }
-    // Bacs mandates take several working days to set up. The customer is on
-    // the plan during that window; we surface the state rather than blocking.
     case "setup_intent.created":
     case "setup_intent.requires_action": {
       const si = event.data.object as Stripe.SetupIntent;

@@ -1,129 +1,83 @@
-# Vercel production setup
+# Vercel Production & Infrastructure Setup
 
-This deployment uses Vercel for the Next.js application, Neon for PostgreSQL,
-Cloudflare R2 for documents, Resend for transactional email and Stripe for
-billing.
+This deployment uses **Vercel (Pro required before commercial launch)** for Next.js (Node.js 24.x, London `lhr1`), **Supabase PostgreSQL (Pro, London `eu-west-2` target)** for database and RLS enforcement, **Cloudflare** for DNS and **private Cloudflare R2** for evidence storage, **Resend** (`eu-west-1`) for transactional email and delivery webhooks, and **Stripe** for subscription billing.
 
-## 1. Provision services
+> **Important:** Do not enable commercial customer onboarding or upload real UKVI/employee evidence until every item in `docs/PRODUCTION_RUNBOOK.md` and the launch acceptance criteria has been verified.
 
-Create production resources before promoting the application:
+---
 
-1. **Neon**: create a production PostgreSQL database and keep both the pooled
-   and direct connection strings. Use the pooled string for `DATABASE_URL` and
-   the direct string for `DIRECT_DATABASE_URL`.
-2. **Cloudflare R2**: create a private bucket and an access key restricted to
-   that bucket. Do not use public object access for employee documents.
-3. **Resend**: verify the sending domain and create an API key with only the
-   permissions needed for sending.
-4. **Stripe**: create live products and prices matching the published price
-   book. Configure the webhook endpoint after the production domain is known.
+## 1. Provision Production Services
 
-## 2. Vercel Production variables
+1. **Supabase PostgreSQL (Pro, London `eu-west-2`):**
+   - Separate migration/admin role (`DIRECT_DATABASE_URL`, port `5432`, `?sslmode=require`) from least-privilege application role `vw_app` (`DATABASE_URL`, Supavisor Transaction Pooler port `6543`, `?pgbouncer=true&connection_limit=1&sslmode=require`).
+   - Enable daily automated backups (Supabase Pro) and configure independent encrypted off-platform `pg_dump` backups.
+2. **Cloudflare R2 (Private Bucket, EU Jurisdiction):**
+   - Create a private R2 bucket (never attach public custom domains or public buckets).
+   - Create an R2 API token scoped with Object Read & Write exclusively to that bucket.
+3. **Resend (`wf.vinceai.co.uk` verified, `eu-west-1`):**
+   - Configure sending API key restricted to sending on `wf.vinceai.co.uk`.
+   - Register webhook endpoint `https://wf.vinceai.co.uk/api/webhooks/resend` for `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.failed`, and store the signing secret as `RESEND_WEBHOOK_SECRET`.
+4. **Stripe (Live in Production, Test only in Preview):**
+   - Bootstrap live products/prices (`sponsor_essential`, `sponsor_growth`, `sponsor_scale`) and ensure `STRIPE_PRICE_SPONSOR_SCALE_METERED` is configured so metered usage is recorded.
+   - Register webhook `https://wf.vinceai.co.uk/api/webhooks/stripe` and store `STRIPE_WEBHOOK_SECRET`.
 
-Add these to the **Production** environment only. Keep Preview on separate
-test services and test Stripe keys.
+---
+
+## 2. Vercel Environment Variables
+
+Keep **Production** and **Preview** strictly isolated (never put live Stripe keys or production DB credentials into Preview).
 
 ```text
 NODE_ENV=production
-APP_URL=https://<final-production-domain>
-DATABASE_URL=postgresql://<neon-pooled-connection>
-DIRECT_DATABASE_URL=postgresql://<neon-direct-connection>
-AUTH_SECRET=<random-secret-at-least-32-characters>
-MFA_ENCRYPTION_KEY=<base64-encoded-32-byte-key>
-```
+APP_URL=https://wf.vinceai.co.uk
+ALLOW_PUBLIC_DEMO=false
 
-Generate the two secret values locally:
+# Least-privilege runtime role (`vw_app`) via Supavisor transaction pooler
+DATABASE_URL=postgresql://vw_app.<project-ref>:<APP_PASSWORD>@<pooler-host>:6543/postgres?pgbouncer=true&connection_limit=1&sslmode=require
+# Migration / admin owner role via session pooler or direct IPv6
+DIRECT_DATABASE_URL=postgresql://postgres.<project-ref>:<OWNER_PASSWORD>@<pooler-host>:5432/postgres?sslmode=require
 
-```bash
-openssl rand -base64 32
-openssl rand -base64 32
-```
+AUTH_SECRET=<openssl rand -base64 32>
+MFA_ENCRYPTION_KEY=<openssl rand -base64 32>
+CRON_SECRET=<openssl rand -hex 32>
 
-Never commit these values or paste them into chat.
-
-### Email
-
-```text
 RESEND_API_KEY=re_...
-RESEND_FROM_EMAIL=VinceAI Workforce <verified-address@your-domain>
-```
+RESEND_FROM_EMAIL=VinceAI Workforce <noreply@wf.vinceai.co.uk>
+RESEND_WEBHOOK_SECRET=whsec_...
 
-### Stripe
-
-```text
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_PUBLISHABLE_KEY=pk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
-```
+STRIPE_PRICE_SPONSOR_ESSENTIAL_BASE=price_...
+STRIPE_PRICE_SPONSOR_ESSENTIAL_METERED=
+STRIPE_PRICE_SPONSOR_GROWTH_BASE=price_...
+STRIPE_PRICE_SPONSOR_GROWTH_METERED=
+STRIPE_PRICE_SPONSOR_SCALE_BASE=price_...
+STRIPE_PRICE_SPONSOR_SCALE_METERED=price_...
 
-Add the `STRIPE_PRICE_*` values from the live Stripe account for every plan
-that is enabled in the application. Each value must be a Stripe `price_...`
-identifier, not a product identifier.
-
-### Documents
-
-```text
 R2_ACCOUNT_ID=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
-R2_BUCKET=<private-production-bucket>
-```
+R2_BUCKET=vince-workforce-evidence
 
-### Seller details
-
-```text
 SELLER_VAT_REGISTERED=false
 SELLER_VAT_NUMBER=
-SELLER_LEGAL_NAME=Vince AI Ltd
-SELLER_ADDRESS=<registered-business-address>
+SELLER_LEGAL_NAME=VINCE AI LTD
+SELLER_ADDRESS=128 City Road, London, EC1V 2NX, United Kingdom
 ```
 
-Set `SELLER_VAT_REGISTERED=true` only after the valid VAT number is available.
+Configure the same variable keys in **Preview** pointing to a dedicated staging/test Supabase branch, Stripe `sk_test_` / `pk_test_` keys, and a test R2 bucket.
 
-## 3. Database migration
+---
 
-Pull Production variables into a local file without committing it:
+## 3. Database Migration & Hardening Sequence
 
-```bash
-vercel env pull .env.production.local --environment=production
-pnpm db:deploy
-rm .env.production.local
-```
+See `docs/PRODUCTION_RUNBOOK.md` for the safe baseline (`20260906000000_init`), encrypted backup, migration deployment, `vw_app` login grant, and London `eu-west-2` relocation procedure.
 
-Check the target database before running the migration. Apply the database
-hardening SQL with the direct connection when the production database is ready:
+---
 
-```bash
-psql "$DIRECT_DATABASE_URL" -f packages/db/prisma/sql/hardening.sql
-```
+## 4. Deployment Gates
 
-## 4. Stripe webhook
-
-Create a Stripe webhook pointing to:
-
-```text
-https://<final-production-domain>/api/webhooks/stripe
-```
-
-Store the signing secret as `STRIPE_WEBHOOK_SECRET` in Vercel Production.
-Do not use a test webhook secret with live Stripe keys.
-
-## 5. Deployment gates
-
-Before promoting Production, verify:
-
-- Vercel Production contains all core variables.
-- `APP_URL` is the final HTTPS domain with no trailing slash.
-- Neon migrations and database hardening have completed.
-- MFA encryption key is stable and will not be rotated casually.
-- Resend sender identity is verified.
-- Stripe live keys and live price identifiers are configured.
-- Stripe webhook delivery succeeds.
-- R2 bucket access is private and restricted.
-- `/api/health` reports database-backed health, not `public-demo`.
-- A test account can register, sign in, enrol MFA and recover a password.
-- No test credentials, real personal identifiers or database URLs are in Git.
-
-Production now fails closed when `NODE_ENV=production` and the database is
-missing. The database-free sample workspace is limited to non-production
-deployments.
+- Require passing GitHub Actions CI (`ci.yml`) and `CodeQL` before merging to `main` or promoting Production.
+- Verify `/api/health` returns `200` and `/api/ready` reports `ready: true`.
+- Verify end-to-end owner registration, MFA enrolment, recovery login, password reset, private document upload/download, and Stripe checkout/webhook idempotency on staging before enabling live customer traffic.

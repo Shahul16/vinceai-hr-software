@@ -1,14 +1,22 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@vw/db";
-import { createCheckoutSession, getPlan, InvalidPromotionCodeError, planList } from "@vw/billing";
+import { tenantClient } from "@vw/db";
+import {
+  APPROVED_LAUNCH_PLAN_KEYS,
+  InvalidPromotionCodeError,
+  MissingPriceConfigurationError,
+  UnapprovedPlanError,
+  createCheckoutSession,
+  getPlan
+} from "@vw/billing";
 import { env, sellerIsVatRegistered } from "@/lib/env";
 import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-context";
+import { logEvent } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
 const body = z.object({
-  planKey: z.enum(planList().map((p) => p.key) as [string, ...string[]]),
+  planKey: z.enum(APPROVED_LAUNCH_PLAN_KEYS as unknown as [string, ...string[]]),
   organisationId: z.string().min(1).optional(),
   promotionCode: z.string().trim().max(64).optional()
 });
@@ -20,16 +28,20 @@ export async function POST(req: Request) {
       { status: 503 }
     );
   }
-  const parsed = body.safeParse(await req.json());
+  const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { type: "about:blank", title: "Validation failed", status: 422, errors: parsed.error.issues },
+      {
+        type: "about:blank",
+        title: "Validation failed",
+        status: 422,
+        detail: "Select an available UK Sponsor plan to continue.",
+        errors: parsed.error.issues
+      },
       { status: 422 }
     );
   }
 
-  // Billing changes money, so this route requires a satisfied second factor —
-  // currentContext() enforces that for every privileged role.
   const auth = await currentContext();
   if (!auth.ok) return authProblem(auth.failure);
   const ctx = auth.ctx;
@@ -38,25 +50,24 @@ export async function POST(req: Request) {
   if (parsed.data.organisationId && parsed.data.organisationId !== ctx.organisationId) {
     return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
   }
-  const org = await prisma.organisation.findFirst({ where: { id: ctx.organisationId } });
-  // Out of scope returns 404, never 403 — 403 would confirm the org exists.
+
+  const db = tenantClient(ctx);
+  const org = await db.organisation.findFirst({ where: { id: ctx.organisationId } });
   if (!org) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const existing = await prisma.subscription.findFirst({
+  const existing = await db.subscription.findFirst({
     where: { organisationId: org.id, status: { in: ["active", "trialing"] } }
   });
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: ctx.userId } });
+  const user = await db.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { email: true } });
   const plan = getPlan(parsed.data.planKey as never);
 
-  let session;
   try {
-    session = await createCheckoutSession({
+    const session = await createCheckoutSession({
       organisationId: org.id,
       planKey: plan.key,
       customerEmail: user.email,
       stripeCustomerId: existing?.stripeCustomerId ?? null,
-      // Bacs Direct Debit is UK-only; Stripe Tax applies only once VAT-registered.
       allowBacs: org.countryCode.toUpperCase() === "GB",
       enableAutomaticTax: sellerIsVatRegistered(),
       ...(parsed.data.promotionCode ? { promotionCode: parsed.data.promotionCode } : {}),
@@ -64,15 +75,25 @@ export async function POST(req: Request) {
       cancelUrl: `${env.APP_URL}/settings/billing?checkout=cancelled`,
       trialDays: 14
     });
+    return NextResponse.json({ url: session.url });
   } catch (err) {
-    if (err instanceof InvalidPromotionCodeError) {
+    if (err instanceof InvalidPromotionCodeError || err instanceof UnapprovedPlanError) {
       return NextResponse.json(
-        { type: "about:blank", title: "Invalid promotion code", status: 422, detail: err.message },
+        { type: "about:blank", title: "Invalid checkout request", status: 422, detail: err.message },
         { status: 422 }
       );
     }
-    throw err;
+    if (err instanceof MissingPriceConfigurationError) {
+      logEvent("error", "billing.checkout.missing_prices", { planKey: plan.key, error: err });
+      return NextResponse.json(
+        { title: "Billing unavailable", status: 503, detail: "Plan pricing is not configured yet." },
+        { status: 503 }
+      );
+    }
+    logEvent("error", "billing.checkout.error", { planKey: plan.key, error: err });
+    return NextResponse.json(
+      { title: "Checkout failed", status: 502, detail: "Could not start checkout session." },
+      { status: 502 }
+    );
   }
-
-  return NextResponse.json({ url: session.url });
 }

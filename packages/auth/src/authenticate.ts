@@ -1,4 +1,4 @@
-import { prisma } from "@vw/db";
+import { withAuthContext } from "@vw/db";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { decryptMfaSecret } from "./mfa-secrets";
 import { roleRequiresMfa, verifyRecoveryCode, verifyTotp } from "./mfa";
@@ -8,7 +8,7 @@ import {
 } from "./rate-limit";
 
 export type AuthResult =
-  | { ok: true; userId: string; mfaSatisfied: boolean }
+  | { ok: true; userId: string; mfaSatisfied: boolean; mfaEnrolmentRequired: boolean }
   | { ok: false; reason: "invalid_credentials" | "mfa_required" | "mfa_invalid" | "throttled"; retryAfterMs?: number };
 
 /**
@@ -40,13 +40,15 @@ export async function authenticate(args: {
     }
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: args.email.toLowerCase() },
-    select: {
-      id: true, email: true, passwordHash: true, mfaEnabled: true, mfaSecret: true,
-      memberships: { select: { role: true } }
-    }
-  });
+  const user = await withAuthContext((tx) =>
+    tx.user.findUnique({
+      where: { email: args.email.toLowerCase() },
+      select: {
+        id: true, email: true, passwordHash: true, mfaEnabled: true, mfaSecret: true,
+        memberships: { select: { role: true } }
+      }
+    })
+  );
 
   // Always do the hash work, even for an unknown account (see DUMMY_HASH).
   const passwordOk = await verifyPassword(user?.passwordHash ?? DUMMY_HASH, args.password);
@@ -61,11 +63,23 @@ export async function authenticate(args: {
       : { ok: false, reason: "throttled", retryAfterMs: ipDecision.retryAfterMs };
   }
 
-  const needsMfa =
-    user.mfaEnabled || user.memberships.some((m: { role: string }) => roleRequiresMfa(m.role));
+  const roleNeedsMfa = user.memberships.some((m: { role: string }) => roleRequiresMfa(m.role));
+  const needsMfa = user.mfaEnabled || roleNeedsMfa;
 
   if (needsMfa) {
-    if (!user.mfaSecret) return { ok: false, reason: "mfa_required" };
+    // Owner / privileged user has proved their password but has not yet
+    // completed initial MFA enrolment: issue a short-lived MFA-pending session
+    // restricted strictly to /mfa/enrol & /api/auth/mfa/enrol.
+    if (!user.mfaEnabled || !user.mfaSecret) {
+      await clearFailures(args.store, emailKey);
+      await clearFailures(args.store, addressKey);
+      return {
+        ok: true,
+        userId: user.id,
+        mfaSatisfied: false,
+        mfaEnrolmentRequired: true
+      };
+    }
 
     let satisfied = false;
 
@@ -73,12 +87,14 @@ export async function authenticate(args: {
       try {
         satisfied = verifyTotp(decryptMfaSecret(user.mfaSecret), args.totpCode);
       } catch {
-        return { ok: false, reason: "mfa_invalid" };
+        satisfied = false;
       }
     } else if (args.recoveryCode) {
-      const codes = await prisma.recoveryCode.findMany({
-        where: { userId: user.id, usedAt: null }, select: { id: true, codeHash: true }
-      });
+      const codes = await withAuthContext((tx) =>
+        tx.recoveryCode.findMany({
+          where: { userId: user.id, usedAt: null }, select: { id: true, codeHash: true }
+        })
+      );
       const matchedHash = verifyRecoveryCode(
         args.recoveryCode,
         codes.map((c: { codeHash: string }) => c.codeHash)
@@ -88,7 +104,9 @@ export async function authenticate(args: {
         // Burn the code immediately — a recovery code is single-use, and a
         // reusable one is just a second password.
         if (used) {
-          await prisma.recoveryCode.update({ where: { id: used.id }, data: { usedAt: new Date() } });
+          await withAuthContext((tx) =>
+            tx.recoveryCode.update({ where: { id: used.id }, data: { usedAt: new Date() } })
+          );
           satisfied = true;
         }
       }
@@ -107,11 +125,11 @@ export async function authenticate(args: {
 
   // Opportunistic upgrade if the stored hash predates our current parameters.
   if (needsRehash(user.passwordHash)) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: await hashPassword(args.password) }
-    });
+    const upgraded = await hashPassword(args.password);
+    await withAuthContext((tx) =>
+      tx.user.update({ where: { id: user.id }, data: { passwordHash: upgraded } })
+    );
   }
 
-  return { ok: true, userId: user.id, mfaSatisfied: needsMfa };
+  return { ok: true, userId: user.id, mfaSatisfied: needsMfa, mfaEnrolmentRequired: false };
 }

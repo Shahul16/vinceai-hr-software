@@ -10,6 +10,8 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
   const [needsMfa, setNeedsMfa] = useState(mfaHint);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +27,17 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
         body: JSON.stringify({
           email,
           password,
-          ...(totpCode ? { totpCode } : {})
+          ...(!useRecovery && totpCode ? { totpCode } : {}),
+          ...(useRecovery && recoveryCode ? { recoveryCode } : {})
         })
       });
-      const data = (await res.json().catch(() => ({}))) as { mfaRequired?: boolean; detail?: string; title?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        mfaRequired?: boolean;
+        mfaEnrolmentRequired?: boolean;
+        redirectTo?: string;
+        detail?: string;
+        title?: string;
+      };
 
       if (res.status === 429) {
         setError(data.detail ?? "Too many attempts. Please wait a moment before trying again.");
@@ -40,14 +49,19 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
           setError(null);
           return;
         }
-        // One message for every credential failure — never reveals whether
-        // the account exists.
         const fallback = res.status >= 500
           ? `The server returned an error (HTTP ${res.status}). Please try again shortly.`
           : "Check your email and password and try again.";
         setError(data.detail ?? fallback);
         return;
       }
+
+      if (data.mfaEnrolmentRequired) {
+        router.push(`${data.redirectTo ?? "/mfa/enrol"}${planKey ? `?plan=${encodeURIComponent(planKey)}` : ""}`);
+        router.refresh();
+        return;
+      }
+
       router.push(`/settings/billing${planKey ? `?plan=${encodeURIComponent(planKey)}` : ""}`);
       router.refresh();
     } catch {
@@ -74,17 +88,41 @@ export function LoginForm({ mfaHint, planKey }: { mfaHint: boolean; planKey?: st
       </div>
 
       {needsMfa ? (
-        <div>
-          <label htmlFor="totp" className="label block mb-1.5">Authenticator code</label>
-          <input
-            id="totp" inputMode="numeric" autoComplete="one-time-code"
-            pattern="[0-9]*" maxLength={7} required
-            value={totpCode} onChange={(e) => setTotpCode(e.target.value)}
-            className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px] font-mono tabular"
-          />
-          <p className="text-[11.5px] text-ink-muted mt-1.5">
-            Six digits from your authenticator app. Lost your device? Use a recovery code.
-          </p>
+        <div className="space-y-2">
+          {!useRecovery ? (
+            <div>
+              <label htmlFor="totp" className="label block mb-1.5">Authenticator code</label>
+              <input
+                id="totp" inputMode="numeric" autoComplete="one-time-code"
+                pattern="[0-9\s]*" maxLength={7} required
+                value={totpCode} onChange={(e) => setTotpCode(e.target.value)}
+                className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px] font-mono tabular"
+              />
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="recoveryCode" className="label block mb-1.5">Recovery code</label>
+              <input
+                id="recoveryCode" autoComplete="off" placeholder="AAAAA-BBBBB" required
+                value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)}
+                className="w-full border border-edge-strong rounded-sm px-3 py-2 text-[13px] font-mono uppercase"
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-between text-[11.5px] text-ink-muted">
+            <span>{useRecovery ? "Single-use recovery code." : "Six digits from your authenticator app."}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setUseRecovery((prev) => !prev);
+                setTotpCode("");
+                setRecoveryCode("");
+              }}
+              className="font-medium text-ink-brand hover:underline"
+            >
+              {useRecovery ? "Use authenticator code" : "Use a recovery code"}
+            </button>
+          </div>
         </div>
       ) : null}
 

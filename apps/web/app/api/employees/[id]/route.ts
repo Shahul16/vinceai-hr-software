@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { assertEmployeeInScope, prisma } from "@vw/db";
+import { NotFoundError, assertEmployeeInScope, tenantClient } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
@@ -29,9 +29,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     );
   }
 
-  await assertEmployeeInScope(auth.ctx, id);
+  try {
+    await assertEmployeeInScope(auth.ctx, id);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    }
+    throw err;
+  }
 
-  const existing = await prisma.employee.findUniqueOrThrow({
+  const db = tenantClient(auth.ctx);
+  const existing = await db.employee.findUniqueOrThrow({
     where: { id },
     select: { jobTitle: true, workLocation: true, status: true, leavingDate: true }
   });
@@ -91,7 +99,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       });
       createdObligations.push(...obs.map((o) => ({ ruleId: o.ruleId, title: o.title })));
     } else {
-      await prisma.employee.update({
+      await db.employee.update({
         where: { id },
         data: { status: nextStatus, ...(nextStatus === "active" ? { leavingDate: null } : {}) }
       });
