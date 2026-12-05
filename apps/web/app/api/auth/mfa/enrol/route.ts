@@ -1,44 +1,48 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  generateMfaSecret, generateRecoveryCodes, hashRecoveryCode,
-  mfaProvisioningUri, revokeAllSessionsForUser, verifyTotp, encryptMfaSecret, decryptMfaSecret
+  SESSION_COOKIE, decryptMfaSecret, encryptMfaSecret, generateMfaSecret,
+  generateRecoveryCodes, hashRecoveryCode, mfaProvisioningUri,
+  revokeAllSessionsForUser, sessionCookieOptions, verifyTotp
 } from "@vw/auth";
-import { prisma, recordAudit } from "@vw/db";
-import { authProblem, currentContext } from "@/lib/auth-context";
+import { recordAudit, withAuthContext, withTenantContext } from "@vw/db";
+import { authProblem, mfaEnrolmentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
 
-/** Step 1: issue a secret and a provisioning URI for the authenticator app. */
+/** Step 1: issue a secret and provisioning URI for the authenticator app. */
 export async function GET() {
-  const auth = await currentContext();
-  // A user mid-enrolment has not satisfied MFA yet, so `mfa_required` is the
-  // expected state here and must not block enrolment itself.
-  if (!auth.ok && auth.failure.kind !== "mfa_required") return authProblem(auth.failure);
+  const auth = await mfaEnrolmentContext();
+  if (!auth.ok) return authProblem(auth.failure);
 
   const secret = generateMfaSecret();
-  const userId = auth.ok ? auth.ctx.userId : null;
-  if (!userId) return authProblem({ kind: "unauthenticated" });
+  await withAuthContext((tx) =>
+    tx.user.update({
+      where: { id: auth.userId },
+      data: { mfaSecret: encryptMfaSecret(secret), mfaEnabled: false }
+    })
+  );
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-  // Held unconfirmed until a valid code proves the app is set up correctly.
-  await prisma.user.update({ where: { id: userId }, data: { mfaSecret: encryptMfaSecret(secret), mfaEnabled: false } });
-
-  return NextResponse.json({ secret, provisioningUri: mfaProvisioningUri(secret, user.email) });
+  return NextResponse.json({
+    secret,
+    provisioningUri: mfaProvisioningUri(secret, auth.email)
+  });
 }
 
-/** Step 2: confirm with a live code, then issue single-use recovery codes. */
+/** Step 2: confirm with a live code, issue single-use recovery codes, and revoke prior sessions. */
 export async function POST(req: Request) {
-  const auth = await currentContext();
-  if (!auth.ok && auth.failure.kind !== "mfa_required") return authProblem(auth.failure);
-  if (!auth.ok) return authProblem({ kind: "unauthenticated" });
+  const auth = await mfaEnrolmentContext();
+  if (!auth.ok) return authProblem(auth.failure);
 
-  const parsed = z.object({ totpCode: z.string() }).safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ title: "Validation failed", status: 422 }, { status: 422 });
+  const parsed = z.object({ totpCode: z.string().min(6).max(12) }).safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ title: "Validation failed", status: 422, detail: "Enter the 6-digit code from your authenticator app." }, { status: 422 });
+  }
 
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { id: auth.ctx.userId }, select: { mfaSecret: true }
-  });
+  const user = await withAuthContext((tx) =>
+    tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { mfaSecret: true } })
+  );
+
   let valid = false;
   try {
     valid = Boolean(user.mfaSecret && verifyTotp(decryptMfaSecret(user.mfaSecret), parsed.data.totpCode));
@@ -53,30 +57,37 @@ export async function POST(req: Request) {
   }
 
   const codes = generateRecoveryCodes();
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: auth.ctx.userId },
+  await withAuthContext(async (tx) => {
+    await tx.user.update({
+      where: { id: auth.userId },
       data: { mfaEnabled: true, mfaEnrolledAt: new Date() }
-    }),
-    prisma.recoveryCode.deleteMany({ where: { userId: auth.ctx.userId, usedAt: null } }),
-    prisma.recoveryCode.createMany({
-      data: codes.map((c) => ({ userId: auth.ctx.userId, codeHash: hashRecoveryCode(c) }))
-    })
-  ]);
-
-  // Enabling a second factor invalidates every existing session, so a
-  // session created before enrolment cannot keep the weaker guarantee.
-  await revokeAllSessionsForUser(auth.ctx.userId);
-
-  await recordAudit({
-    ctx: auth.ctx, action: "auth.mfa.enrolled",
-    entityType: "User", entityId: auth.ctx.userId
+    });
+    await tx.recoveryCode.deleteMany({ where: { userId: auth.userId, usedAt: null } });
+    await tx.recoveryCode.createMany({
+      data: codes.map((c) => ({ userId: auth.userId, codeHash: hashRecoveryCode(c) }))
+    });
   });
 
-  // Shown once. We store only hashes, so they cannot be re-displayed.
-  return NextResponse.json({
+  // Enabling a second factor invalidates every pre-enrolment session so the
+  // user signs in cleanly with their new authenticator factor.
+  await revokeAllSessionsForUser(auth.userId);
+
+  await withTenantContext(auth.ctx, async (tx) => {
+    await recordAudit({
+      ctx: auth.ctx,
+      tx,
+      action: "auth.mfa.enrolled",
+      entityType: "User",
+      entityId: auth.userId
+    });
+  });
+
+  const res = NextResponse.json({
     ok: true,
     recoveryCodes: codes,
-    notice: "Save these now. Each can be used once, and they will not be shown again."
+    redirectTo: "/login?mfa=1&enrolled=1",
+    notice: "Save these recovery codes now. Each can be used once, and they will not be shown again."
   });
+  res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
+  return res;
 }

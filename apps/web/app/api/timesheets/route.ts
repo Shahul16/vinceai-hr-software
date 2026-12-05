@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { assertEmployeeInScope, prisma, recordAudit } from "@vw/db";
+import { NotFoundError, assertEmployeeInScope, recordAudit, tenantClient } from "@vw/db";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
@@ -27,8 +27,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const employerId = await assertEmployeeInScope(auth.ctx, parsed.data.employeeId);
-  const employee = await prisma.employee.findUniqueOrThrow({
+  let employerId: string;
+  try {
+    employerId = await assertEmployeeInScope(auth.ctx, parsed.data.employeeId);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    }
+    throw err;
+  }
+
+  const employee = await tenantClient(auth.ctx).employee.findUniqueOrThrow({
     where: { id: parsed.data.employeeId },
     select: { forename: true, surname: true }
   });

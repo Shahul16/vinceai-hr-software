@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { poundsToPence } from "@vw/core";
-import { prisma, recordAudit, scopedEmployerFilter, type Prisma } from "@vw/db";
+import { recordAudit, scopedEmployerFilter, tenantClient, withTenantContext, type Prisma } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
-import { refreshStandingObligations } from "@/lib/obligations-service";
+import { refreshStandingObligationsForTenant } from "@/lib/obligations-service";
 
 export const runtime = "nodejs";
 
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   }
 
   const ctx = auth.ctx;
-  const employer = await prisma.employer.findFirst({
+  const employer = await tenantClient(ctx).employer.findFirst({
     where: scopedEmployerFilter(ctx),
     select: { id: true, organisationId: true }
   });
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   const annualSalaryPence = poundsToPence(parsed.data.annualSalaryPounds);
   const payrollId = `EMP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-  const created = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const created = await withTenantContext(ctx, async (tx: Prisma.TransactionClient) => {
     const employee = await tx.employee.create({
       data: {
         employerId: employer.id,
@@ -130,7 +130,7 @@ export async function POST(req: Request) {
     return employee;
   });
 
-  await refreshStandingObligations(employer.id, assertIsoDate(todayIso));
+  await refreshStandingObligationsForTenant(ctx, employer.id, assertIsoDate(todayIso));
   await recordAudit({
     ctx,
     employerId: employer.id,

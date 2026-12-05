@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { prisma, recordAudit, scopedEmployerFilter } from "@vw/db";
+import { scopedEmployerFilter, tenantClient, recordAudit } from "@vw/db";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const employer = await prisma.employer.findFirst({
+  const employer = await tenantClient(auth.ctx).employer.findFirst({
     where: scopedEmployerFilter(auth.ctx),
     select: { id: true }
   });
