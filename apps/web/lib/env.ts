@@ -35,6 +35,8 @@ const schema = z.object({
     (value) => z.string().email().safeParse(value).success || /^.+\s<[^<>@\s]+@[^<>@\s]+>$/.test(value),
     "RESEND_FROM_EMAIL must be an email address or display name followed by an email address"
   )),
+  RESEND_WEBHOOK_SECRET: optionalValue(z.string().min(10)),
+  CRON_SECRET: optionalValue(z.string().min(16)),
 
   STRIPE_SECRET_KEY: optionalValue(z.string().startsWith("sk_")),
   STRIPE_WEBHOOK_SECRET: optionalValue(z.string().startsWith("whsec_")),
@@ -47,12 +49,12 @@ const schema = z.object({
   SELLER_LEGAL_NAME: z.string().default("Vince AI Ltd"),
   SELLER_ADDRESS: z.string().default("128 City Road, London, EC1V 2NX, United Kingdom"),
 
-  R2_ACCOUNT_ID: z.string().optional(),
-  R2_ACCESS_KEY_ID: z.string().optional(),
-  R2_SECRET_ACCESS_KEY: z.string().optional(),
-  R2_BUCKET: z.string().optional(),
+  R2_ACCOUNT_ID: optionalValue(z.string().min(1)),
+  R2_ACCESS_KEY_ID: optionalValue(z.string().min(1)),
+  R2_SECRET_ACCESS_KEY: optionalValue(z.string().min(1)),
+  R2_BUCKET: optionalValue(z.string().min(1)),
 
-  KMS_KEY_ID: z.string().optional()
+  KMS_KEY_ID: optionalValue(z.string().min(1))
 });
 
 export type Env = z.infer<typeof schema>;
@@ -111,6 +113,7 @@ export const env: Env = new Proxy({} as Env, {
 export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED === "true";
 
 export const isDemoDeployment = (): boolean =>
+  process.env["ALLOW_PUBLIC_DEMO"] === "true" &&
   !process.env["DATABASE_URL"] &&
   process.env["NODE_ENV"] !== "production" &&
   process.env["VERCEL_ENV"] !== "production";
@@ -132,6 +135,12 @@ export function assertEnv(): void {
   }
   if (e.STRIPE_SECRET_KEY?.startsWith("sk_live_") && e.NODE_ENV !== "production") {
     throw new Error("Refusing to start: Stripe LIVE key configured outside production.");
+  }
+  if (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && !e.STRIPE_WEBHOOK_SECRET.startsWith("whsec_")) {
+    throw new Error("STRIPE_WEBHOOK_SECRET must begin with whsec_.");
+  }
+  if (e.APP_URL.endsWith("/")) {
+    throw new Error("APP_URL must not have a trailing slash.");
   }
   // Issuing a document that looks like a VAT invoice without a registration
   // number is an offence, so this is a hard failure, not a warning.
