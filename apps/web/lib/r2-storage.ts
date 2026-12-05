@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "./env";
@@ -29,12 +29,29 @@ export class DocumentValidationError extends Error {
 }
 
 export function isR2Configured(): boolean {
+  const endpointOrAccount = Boolean(process.env["R2_ACCOUNT_ID"] || process.env["R2_ENDPOINT"]);
   return Boolean(
-    process.env["R2_ACCOUNT_ID"] &&
+    endpointOrAccount &&
     process.env["R2_ACCESS_KEY_ID"] &&
     process.env["R2_SECRET_ACCESS_KEY"] &&
     process.env["R2_BUCKET"]
   );
+}
+
+/**
+ * In-memory zero-cost document storage for local development and tests ONLY.
+ * Strictly blocked in production (`NODE_ENV === "production"` or `VERCEL_ENV === "production"`).
+ */
+export function isDevMemoryStorageEnabled(): boolean {
+  return (
+    process.env["DEV_STORAGE_DRIVER"] === "memory" &&
+    process.env["NODE_ENV"] !== "production" &&
+    process.env["VERCEL_ENV"] !== "production"
+  );
+}
+
+export function isDocumentStorageConfigured(): boolean {
+  return isR2Configured() || isDevMemoryStorageEnabled();
 }
 
 export function detectMimeFromMagicBytes(bytes: Uint8Array): string | null {
@@ -149,25 +166,129 @@ export interface R2StorageAdapter {
 }
 
 let cachedClient: S3Client | null = null;
+let cachedEndpointKey = "";
+
+export interface StoredDevObject {
+  body: Uint8Array;
+  contentType: string;
+  sha256: string;
+}
+
+const globalDevStore = globalThis as typeof globalThis & {
+  __vwDevMemoryObjects?: Map<string, StoredDevObject>;
+};
+
+function devObjectMap(): Map<string, StoredDevObject> {
+  if (!globalDevStore.__vwDevMemoryObjects) {
+    globalDevStore.__vwDevMemoryObjects = new Map();
+  }
+  return globalDevStore.__vwDevMemoryObjects;
+}
+
+export function getDevMemoryObject(key: string): StoredDevObject | null {
+  if (!isDevMemoryStorageEnabled()) return null;
+  return devObjectMap().get(key) ?? null;
+}
+
+interface DevDownloadClaims {
+  key: string;
+  fileName: string;
+  contentType: string;
+  exp: number;
+}
+
+function devSigningSecret(): string {
+  return process.env["AUTH_SECRET"] || "dev-only-ephemeral-memory-storage-secret";
+}
+
+export function signDevDownloadToken(claims: DevDownloadClaims): string {
+  const payload = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
+  const sig = createHmac("sha256", devSigningSecret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyDevDownloadToken(token: string): DevDownloadClaims | null {
+  if (!isDevMemoryStorageEnabled()) return null;
+  const dot = token.indexOf(".");
+  if (dot <= 0) return null;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expected = createHmac("sha256", devSigningSecret()).update(payload).digest("base64url");
+  const a = Buffer.from(sig, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Partial<DevDownloadClaims>;
+    if (
+      typeof parsed.key !== "string" ||
+      typeof parsed.fileName !== "string" ||
+      typeof parsed.contentType !== "string" ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    return parsed as DevDownloadClaims;
+  } catch {
+    return null;
+  }
+}
+
+export function createDevMemoryStorage(): R2StorageAdapter {
+  return {
+    async putObject(args) {
+      if (!isDevMemoryStorageEnabled()) throw new R2NotConfiguredError();
+      devObjectMap().set(args.key, {
+        body: new Uint8Array(args.body),
+        contentType: args.contentType,
+        sha256: args.sha256
+      });
+    },
+    async getSignedDownloadUrl(args) {
+      if (!isDevMemoryStorageEnabled()) throw new R2NotConfiguredError();
+      const ttl = Math.max(30, Math.min(300, args.expiresInSeconds));
+      const token = signDevDownloadToken({
+        key: args.key,
+        fileName: sanitiseFileName(args.fileName),
+        contentType: args.contentType,
+        exp: Math.floor(Date.now() / 1000) + ttl
+      });
+      const baseUrl = (process.env["APP_URL"] || "http://localhost:3000").replace(/\/+$/, "");
+      return `${baseUrl}/api/documents/__dev__/download?raw=1&devToken=${encodeURIComponent(token)}`;
+    },
+    async deleteObject(key) {
+      if (!isDevMemoryStorageEnabled()) throw new R2NotConfiguredError();
+      devObjectMap().delete(key);
+    }
+  };
+}
 
 function r2Client(): { client: S3Client; bucket: string } {
   if (!isR2Configured()) throw new R2NotConfiguredError();
-  const accountId = env.R2_ACCOUNT_ID!;
+  const accountId = env.R2_ACCOUNT_ID;
+  const customEndpoint = process.env["R2_ENDPOINT"];
   const accessKeyId = env.R2_ACCESS_KEY_ID!;
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY!;
   const bucket = env.R2_BUCKET!;
+  const endpoint = customEndpoint || `https://${accountId!}.r2.cloudflarestorage.com`;
+  const configKey = `${endpoint}:${bucket}:${accessKeyId}`;
 
-  if (!cachedClient) {
+  if (!cachedClient || cachedEndpointKey !== configKey) {
     cachedClient = new S3Client({
       region: "auto",
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      endpoint,
+      forcePathStyle: Boolean(customEndpoint),
       credentials: { accessKeyId, secretAccessKey }
     });
+    cachedEndpointKey = configKey;
   }
   return { client: cachedClient, bucket };
 }
 
 export function defaultR2Storage(): R2StorageAdapter {
+  if (!isR2Configured() && isDevMemoryStorageEnabled()) {
+    return createDevMemoryStorage();
+  }
   return {
     async putObject(args) {
       const { client, bucket } = r2Client();

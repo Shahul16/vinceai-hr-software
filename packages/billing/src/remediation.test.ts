@@ -8,7 +8,8 @@ import {
   extractMeteredItemId,
   isApprovedLaunchPlan,
   toBillingEvent,
-  validateConfiguredPrices
+  validateConfiguredPrices,
+  validateStripeKeyEnvironment
 } from "./index";
 
 describe("approved launch plan allowlist & metering extraction", () => {
@@ -95,5 +96,45 @@ describe("approved launch plan allowlist & metering extraction", () => {
       expect(parsed.organisationId).toBe("org_1");
       expect(parsed.planKey).toBe("sponsor_scale");
     }
+  });
+
+  it("enforces Stripe test-mode rules across preview, zero-cost, and strict production", () => {
+    // Vercel Preview allows test keys even when NODE_ENV=production
+    expect(() =>
+      validateStripeKeyEnvironment("sk_test_preview", {
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview"
+      })
+    ).not.toThrow();
+
+    // Test-mode lock permits sk_test_ and rejects sk_live_ even if NODE_ENV=production
+    expect(() =>
+      validateStripeKeyEnvironment("sk_test_zerocost", {
+        NODE_ENV: "production",
+        STRIPE_TEST_MODE_ONLY: "true"
+      })
+    ).not.toThrow();
+    expect(() =>
+      validateStripeKeyEnvironment("sk_live_testonly", {
+        NODE_ENV: "production",
+        STRIPE_TEST_MODE_ONLY: "true"
+      })
+    ).toThrow(/LIVE key is blocked/i);
+
+    // Strict production continues to reject sk_test_
+    expect(() =>
+      validateStripeKeyEnvironment("sk_test_wrong", {
+        NODE_ENV: "production",
+        VERCEL_ENV: "production",
+        STRIPE_TEST_MODE_ONLY: "false"
+      })
+    ).toThrow(/TEST key is configured in production/i);
+
+    // Non-production rejects sk_live_
+    expect(() =>
+      validateStripeKeyEnvironment("sk_live_testonly", {
+        NODE_ENV: "development"
+      })
+    ).toThrow(/LIVE key is configured outside production/i);
   });
 });

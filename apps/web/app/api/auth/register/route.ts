@@ -3,6 +3,7 @@ import { z } from "zod";
 import { DbAttemptStore, consumeRateLimit, hashPassword, signupEmailKey, signupIpKey, validatePassword } from "@vw/auth";
 import { withAuthContext, type Prisma } from "@vw/db";
 import { clientIp } from "@/lib/auth-context";
+import { isCommercialOnboardingEnabled } from "@/lib/env";
 import { logEvent } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -17,6 +18,18 @@ const body = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isCommercialOnboardingEnabled()) {
+    return NextResponse.json(
+      {
+        title: "Commercial onboarding paused",
+        status: 503,
+        detail:
+          "New commercial workspace registration and real employee data processing are paused during pre-launch verification."
+      },
+      { status: 503 }
+    );
+  }
+
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(

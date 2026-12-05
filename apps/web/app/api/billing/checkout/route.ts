@@ -9,7 +9,7 @@ import {
   createCheckoutSession,
   getPlan
 } from "@vw/billing";
-import { env, sellerIsVatRegistered } from "@/lib/env";
+import { env, isCommercialOnboardingEnabled, sellerIsVatRegistered } from "@/lib/env";
 import { assertCanManageBilling, authProblem, currentContext } from "@/lib/auth-context";
 import { logEvent } from "@/lib/logger";
 
@@ -22,6 +22,16 @@ const body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!isCommercialOnboardingEnabled()) {
+    return NextResponse.json(
+      {
+        title: "Commercial billing paused",
+        status: 503,
+        detail: "Workspace billing and live checkouts are paused during pre-launch verification."
+      },
+      { status: 503 }
+    );
+  }
   if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) {
     return NextResponse.json(
       { title: "Billing unavailable", status: 503, detail: "Billing is not configured yet." },

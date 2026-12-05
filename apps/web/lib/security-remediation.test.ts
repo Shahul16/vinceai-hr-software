@@ -6,13 +6,20 @@ import {
   CronUnauthorizedError,
   verifyCronSecret
 } from "@/lib/compliance-cron-service";
+import { isCommercialOnboardingEnabled } from "@/lib/env";
 import { redactValue, sanitiseLogString } from "@/lib/logger";
 import {
   DocumentValidationError,
   MAX_DOCUMENT_BYTES,
+  R2NotConfiguredError,
   buildPrivateR2Key,
+  createDevMemoryStorage,
+  defaultR2Storage,
   detectMimeFromMagicBytes,
-  validateDocumentPayload
+  getDevMemoryObject,
+  isDevMemoryStorageEnabled,
+  validateDocumentPayload,
+  verifyDevDownloadToken
 } from "@/lib/r2-storage";
 import {
   ResendWebhookNotConfiguredError,
@@ -126,5 +133,91 @@ describe("sanitised logging & employer scope filter", () => {
     expect(
       scopedEmployerFilter({ userId: "u1", organisationId: "org1", employerIds: [], role: "owner" })
     ).toEqual({ organisationId: "org1" });
+  });
+});
+
+describe("zero-cost commercial freeze and dev memory storage", () => {
+  const validPdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+
+  it("keeps commercial onboarding disabled by default", () => {
+    const prev = process.env["COMMERCIAL_ONBOARDING_ENABLED"];
+    try {
+      delete process.env["COMMERCIAL_ONBOARDING_ENABLED"];
+      expect(isCommercialOnboardingEnabled()).toBe(false);
+      process.env["COMMERCIAL_ONBOARDING_ENABLED"] = "true";
+      expect(isCommercialOnboardingEnabled()).toBe(true);
+    } finally {
+      if (prev === undefined) delete process.env["COMMERCIAL_ONBOARDING_ENABLED"];
+      else process.env["COMMERCIAL_ONBOARDING_ENABLED"] = prev;
+    }
+  });
+
+  it("fails closed in production even when DEV_STORAGE_DRIVER=memory is set", async () => {
+    const prevDriver = process.env["DEV_STORAGE_DRIVER"];
+    const prevNodeEnv = process.env["NODE_ENV"];
+    const envMutable = process.env as Record<string, string | undefined>;
+    try {
+      envMutable["DEV_STORAGE_DRIVER"] = "memory";
+      envMutable["NODE_ENV"] = "production";
+      expect(isDevMemoryStorageEnabled()).toBe(false);
+      await expect(
+        defaultR2Storage().putObject({
+          key: "orgs/o1/test.pdf",
+          body: validPdf,
+          contentType: "application/pdf",
+          sha256: "abc"
+        })
+      ).rejects.toBeInstanceOf(R2NotConfiguredError);
+    } finally {
+      if (prevDriver === undefined) delete envMutable["DEV_STORAGE_DRIVER"];
+      else envMutable["DEV_STORAGE_DRIVER"] = prevDriver;
+      if (prevNodeEnv === undefined) delete envMutable["NODE_ENV"];
+      else envMutable["NODE_ENV"] = prevNodeEnv;
+    }
+  });
+
+  it("supports signed dev memory upload, verification, and deletion outside production", async () => {
+    const envMutable = process.env as Record<string, string | undefined>;
+    const prevDriver = envMutable["DEV_STORAGE_DRIVER"];
+    const prevNodeEnv = envMutable["NODE_ENV"];
+    const prevSecret = envMutable["AUTH_SECRET"];
+    try {
+      envMutable["DEV_STORAGE_DRIVER"] = "memory";
+      envMutable["NODE_ENV"] = "test";
+      envMutable["AUTH_SECRET"] = "test-secret-at-least-32-characters-long";
+
+      expect(isDevMemoryStorageEnabled()).toBe(true);
+      const adapter = createDevMemoryStorage();
+      const key = "orgs/org_1/employers/emp_1/employees/w1/hr/mock.pdf";
+
+      await adapter.putObject({
+        key,
+        body: validPdf,
+        contentType: "application/pdf",
+        sha256: "deadbeef"
+      });
+      expect(getDevMemoryObject(key)?.body).toEqual(validPdf);
+
+      const url = await adapter.getSignedDownloadUrl({
+        key,
+        fileName: "evisa.pdf",
+        contentType: "application/pdf",
+        expiresInSeconds: 120
+      });
+      const devToken = new URL(url).searchParams.get("devToken");
+      expect(devToken).toBeTruthy();
+      expect(verifyDevDownloadToken(devToken!)?.key).toBe(key);
+      expect(verifyDevDownloadToken(`${devToken!}tamper`)).toBeNull();
+
+      await adapter.deleteObject(key);
+      expect(getDevMemoryObject(key)).toBeNull();
+    } finally {
+      if (prevDriver === undefined) delete envMutable["DEV_STORAGE_DRIVER"];
+      else envMutable["DEV_STORAGE_DRIVER"] = prevDriver;
+      if (prevNodeEnv === undefined) delete envMutable["NODE_ENV"];
+      else envMutable["NODE_ENV"] = prevNodeEnv;
+      if (prevSecret === undefined) delete envMutable["AUTH_SECRET"];
+      else envMutable["AUTH_SECRET"] = prevSecret;
+    }
   });
 });

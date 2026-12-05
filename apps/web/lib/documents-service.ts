@@ -3,7 +3,7 @@ import {
   tenantClient, withRetentionPurgeContext, withTenantContext, type TenantContext
 } from "@vw/db";
 import {
-  buildPrivateR2Key, defaultR2Storage, isR2Configured, R2NotConfiguredError,
+  buildPrivateR2Key, defaultR2Storage, isDocumentStorageConfigured, R2NotConfiguredError,
   validateDocumentPayload, type DocumentCategory, type R2StorageAdapter
 } from "./r2-storage";
 
@@ -47,7 +47,7 @@ export async function uploadEmployeeDocument(args: {
   bytes: Uint8Array;
   storage?: R2StorageAdapter;
 }): Promise<DocumentSummary> {
-  if (!args.storage && !isR2Configured()) {
+  if (!args.storage && !isDocumentStorageConfigured()) {
     throw new R2NotConfiguredError();
   }
   const adapter = args.storage ?? defaultR2Storage();
@@ -186,7 +186,7 @@ export async function getSignedDownloadForDocument(args: {
   mimeType: string;
   sha256: string;
 }> {
-  if (!args.storage && !isR2Configured()) {
+  if (!args.storage && !isDocumentStorageConfigured()) {
     throw new R2NotConfiguredError();
   }
   const adapter = args.storage ?? defaultR2Storage();
@@ -232,7 +232,7 @@ export async function purgeExpiredDocument(args: {
   documentId: string;
   storage?: R2StorageAdapter;
 }): Promise<{ id: string; deletedAt: string }> {
-  if (!args.storage && !isR2Configured()) {
+  if (!args.storage && !isDocumentStorageConfigured()) {
     throw new R2NotConfiguredError();
   }
   const adapter = args.storage ?? defaultR2Storage();

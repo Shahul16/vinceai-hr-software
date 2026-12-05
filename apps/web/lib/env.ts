@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateStripeKeyEnvironment } from "@vw/billing";
 
 /**
  * Environment configuration.
@@ -23,7 +24,9 @@ const optionalValue = <T extends z.ZodTypeAny>(value: T) =>
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  VERCEL_ENV: optionalValue(z.enum(["production", "preview", "development"])),
   APP_URL: z.string().url(),
+  COMMERCIAL_ONBOARDING_ENABLED: z.enum(["true", "false"]).default("false"),
 
   DATABASE_URL: z.string().min(1),
   DIRECT_DATABASE_URL: optionalValue(z.string().min(1)),
@@ -41,6 +44,7 @@ const schema = z.object({
   STRIPE_SECRET_KEY: optionalValue(z.string().startsWith("sk_")),
   STRIPE_WEBHOOK_SECRET: optionalValue(z.string().startsWith("whsec_")),
   STRIPE_PUBLISHABLE_KEY: optionalValue(z.string().startsWith("pk_")),
+  STRIPE_TEST_MODE_ONLY: z.enum(["true", "false"]).default("false"),
 
   // `false` is a valid state before registration. The invoice code branches
   // on it and refuses to issue a VAT invoice without a registration number.
@@ -53,6 +57,8 @@ const schema = z.object({
   R2_ACCESS_KEY_ID: optionalValue(z.string().min(1)),
   R2_SECRET_ACCESS_KEY: optionalValue(z.string().min(1)),
   R2_BUCKET: optionalValue(z.string().min(1)),
+  R2_ENDPOINT: optionalValue(z.string().url()),
+  DEV_STORAGE_DRIVER: z.enum(["r2", "memory"]).default("r2"),
 
   KMS_KEY_ID: optionalValue(z.string().min(1))
 });
@@ -112,6 +118,9 @@ export const env: Env = new Proxy({} as Env, {
 
 export const sellerIsVatRegistered = (): boolean => env.SELLER_VAT_REGISTERED === "true";
 
+export const isCommercialOnboardingEnabled = (): boolean =>
+  process.env["COMMERCIAL_ONBOARDING_ENABLED"] === "true";
+
 export const isDemoDeployment = (): boolean =>
   process.env["ALLOW_PUBLIC_DEMO"] === "true" &&
   !process.env["DATABASE_URL"] &&
@@ -128,13 +137,8 @@ export function assertEnv(): void {
   cached = null;               // never trust a build-phase value at runtime
   const e = load();
 
-  // A live Stripe key outside production, or a test key inside it, is a
-  // configuration mistake that costs real money either way.
-  if (e.NODE_ENV === "production" && e.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
-    throw new Error("Refusing to start: Stripe TEST key configured in production.");
-  }
-  if (e.STRIPE_SECRET_KEY?.startsWith("sk_live_") && e.NODE_ENV !== "production") {
-    throw new Error("Refusing to start: Stripe LIVE key configured outside production.");
+  if (e.STRIPE_SECRET_KEY) {
+    validateStripeKeyEnvironment(e.STRIPE_SECRET_KEY, e);
   }
   if (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET && !e.STRIPE_WEBHOOK_SECRET.startsWith("whsec_")) {
     throw new Error("STRIPE_WEBHOOK_SECRET must begin with whsec_.");

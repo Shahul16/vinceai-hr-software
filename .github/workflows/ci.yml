@@ -138,6 +138,8 @@ jobs:
           pnpm --filter @vw/web build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          COMMERCIAL_ONBOARDING_ENABLED: "false"
+          STRIPE_TEST_MODE_ONLY: "true"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
           DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
           AUTH_SECRET: ci-only-secret-value-at-least-32-chars
@@ -147,7 +149,5 @@ jobs:
           STRIPE_PUBLISHABLE_KEY: pk_test_ci
           STRIPE_WEBHOOK_SECRET: whsec_ci
 
-      - name: Dependency vulnerability check (production critical + advisory report)
-        run: |
-          pnpm audit --prod --audit-level=critical
-          pnpm audit --audit-level=high || true
+      - name: Dependency vulnerability check
+        run: pnpm audit --audit-level=moderate
