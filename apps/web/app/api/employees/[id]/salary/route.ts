@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { poundsToPence, pence } from "@vw/core";
-import { assertEmployeeInScope, prisma } from "@vw/db";
+import { NotFoundError, assertEmployeeInScope, tenantClient } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
@@ -69,9 +69,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const ctx = auth.ctx;
-  await assertEmployeeInScope(ctx, id);   // throws NotFoundError -> 404, never 403
+  try {
+    await assertEmployeeInScope(ctx, id);   // throws NotFoundError -> 404, never 403
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    }
+    throw err;
+  }
 
-  const employee = await prisma.employee.findUniqueOrThrow({ where: { id } });
+  const employee = await tenantClient(ctx).employee.findUniqueOrThrow({ where: { id } });
   const fromPence = pence(employee.annualSalaryPence);
   const toPence = poundsToPence(parsed.data.newAnnualSalaryPounds);
   const on = assertIsoDate(parsed.data.effectiveDate);

@@ -5,6 +5,8 @@ import { Shell } from "@/components/Shell";
 import { StatePill } from "@/components/StatePill";
 import { WorkerEditPanels } from "@/components/WorkerEditPanels";
 import { pageContext } from "@/lib/page-auth";
+import { listEmployeeDocuments } from "@/lib/documents-service";
+import { isDemoDeployment } from "@/lib/env";
 import { listWorkers } from "@/lib/queries";
 
 export const metadata = { title: "Worker record" };
@@ -15,6 +17,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
   const { ctx, organisationName, licenceNumber } = await pageContext();
   const worker = (await listWorkers(ctx)).find((row) => row.id === id);
   if (!worker) notFound();
+  const documents = isDemoDeployment() ? [] : await listEmployeeDocuments(ctx, id);
 
   const currentSalaryPounds = Math.round(worker.annualSalaryPence / 100);
 
@@ -113,6 +116,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
         currentWorkLocation={worker.workLocation ?? "United Kingdom"}
         currentStatus={worker.status}
         currentSalaryPounds={currentSalaryPounds}
+        initialDocuments={documents}
       />
     </Shell>
   );

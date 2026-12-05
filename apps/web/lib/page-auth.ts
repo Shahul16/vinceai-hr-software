@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { prisma, scopedEmployerFilter } from "@vw/db";
+import { scopedEmployerFilter, tenantClient } from "@vw/db";
 import { currentContext, organisationOf } from "@/lib/auth-context";
 import { isDemoDeployment } from "@/lib/env";
 
@@ -19,11 +19,15 @@ export async function pageContext() {
   }
   const auth = await currentContext();
   if (!auth.ok) {
-    redirect(auth.failure.kind === "mfa_required" ? "/login?mfa=1" : "/login");
+    if (auth.failure.kind === "mfa_required") {
+      redirect(auth.failure.enrolmentPending ? "/mfa/enrol" : "/login?mfa=1");
+    }
+    redirect("/login");
   }
+  const db = tenantClient(auth.ctx);
   const [organisation, licence] = await Promise.all([
     organisationOf(auth.ctx),
-    prisma.sponsorLicence.findFirst({
+    db.sponsorLicence.findFirst({
       where: { employer: scopedEmployerFilter(auth.ctx) },
       orderBy: { expiresOn: "desc" },
       select: { licenceNumber: true }

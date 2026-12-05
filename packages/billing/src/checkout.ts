@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { getPlan, type PlanKey } from "./plans";
+import { getPlan, isApprovedLaunchPlan, validateConfiguredPrices, type PlanKey } from "./plans";
 import { priceId, stripe } from "./stripe";
 
 /**
@@ -41,7 +41,28 @@ export class InvalidPromotionCodeError extends Error {
   }
 }
 
+export class UnapprovedPlanError extends Error {
+  constructor(planKey: string) {
+    super(`Plan '${planKey}' is not yet available for commercial checkout.`);
+    this.name = "UnapprovedPlanError";
+  }
+}
+
+export class MissingPriceConfigurationError extends Error {
+  constructor(missingEnvKeys: string[]) {
+    super(`Billing price configuration incomplete (${missingEnvKeys.join(", ")}).`);
+    this.name = "MissingPriceConfigurationError";
+  }
+}
+
 export async function createCheckoutSession(args: CheckoutArgs) {
+  if (!isApprovedLaunchPlan(args.planKey)) {
+    throw new UnapprovedPlanError(args.planKey);
+  }
+  const missing = validateConfiguredPrices(args.planKey);
+  if (missing.length > 0) {
+    throw new MissingPriceConfigurationError(missing);
+  }
   const plan = getPlan(args.planKey);
   const s = stripe();
 

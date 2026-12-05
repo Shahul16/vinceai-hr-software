@@ -1,4 +1,4 @@
-import { prisma, type TenantContext } from "@vw/db";
+import { withAuthContext, type TenantContext } from "@vw/db";
 
 /**
  * Resolve the tenant context for an authenticated user.
@@ -8,14 +8,14 @@ import { prisma, type TenantContext } from "@vw/db";
  * the MFA requirement for privileged roles.
  */
 export async function getTenantContext(userId: string, organisationId?: string): Promise<TenantContext> {
-  // Explicitly typed rather than relying on Prisma's inference: the app must
-  // typecheck identically whether or not codegen has run on the deploy host.
   type MembershipRow = { organisationId: string; employerId: string | null; role: string };
 
-  const memberships: MembershipRow[] = await prisma.membership.findMany({
-    where: { userId, ...(organisationId ? { organisationId } : {}) },
-    select: { organisationId: true, employerId: true, role: true }
-  });
+  const memberships: MembershipRow[] = await withAuthContext((tx) =>
+    tx.membership.findMany({
+      where: { userId, ...(organisationId ? { organisationId } : {}) },
+      select: { organisationId: true, employerId: true, role: true }
+    })
+  );
 
   const first = memberships[0];
   if (!first) throw new Error("User has no organisation membership");

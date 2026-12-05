@@ -1,38 +1,48 @@
 /**
- * Login throttling.
+ * Distributed authentication and endpoint throttling.
  *
  * Two independent limiters, because they defend against different attacks:
  *  - PER ACCOUNT, with progressive delay: stops someone grinding one
  *    account's password.
- *  - PER IP: stops credential stuffing, where an attacker tries one password
- *    against thousands of accounts and never trips a per-account limit.
+ *  - PER IP: stops credential stuffing, mass signups, and recovery-email abuse.
  *
- * The in-memory store below is correct for a single instance and WRONG for a
- * horizontally-scaled deployment, where each instance would keep its own
- * counters and the effective limit multiplies by the instance count. Swap
- * `MemoryAttemptStore` for a Redis-backed one before scaling out — the
- * interface exists so that is a drop-in change.
+ * Production uses `DbAttemptStore` (PostgreSQL `RateLimitBucket`) so counters
+ * remain enforced across serverless instances and cold starts. `MemoryAttemptStore`
+ * is kept strictly for unit tests and non-DB test harnesses.
  */
 
+export interface AttemptRecord {
+  count: number;
+  firstAt: number;
+  lockedUntil: number | null;
+}
+
 export interface AttemptStore {
-  get(key: string): Promise<{ count: number; firstAt: number; lockedUntil: number | null } | null>;
-  set(key: string, value: { count: number; firstAt: number; lockedUntil: number | null }, ttlMs: number): Promise<void>;
+  get(key: string): Promise<AttemptRecord | null>;
+  set(key: string, value: AttemptRecord, ttlMs: number): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
 export class MemoryAttemptStore implements AttemptStore {
-  private readonly map = new Map<string, { value: { count: number; firstAt: number; lockedUntil: number | null }; expiresAt: number }>();
+  private readonly map = new Map<string, { value: AttemptRecord; expiresAt: number }>();
 
   async get(key: string) {
     const row = this.map.get(key);
     if (!row) return null;
-    if (row.expiresAt < Date.now()) { this.map.delete(key); return null; }
+    if (row.expiresAt < Date.now()) {
+      this.map.delete(key);
+      return null;
+    }
     return row.value;
   }
-  async set(key: string, value: { count: number; firstAt: number; lockedUntil: number | null }, ttlMs: number) {
+
+  async set(key: string, value: AttemptRecord, ttlMs: number) {
     this.map.set(key, { value, expiresAt: Date.now() + ttlMs });
   }
-  async delete(key: string) { this.map.delete(key); }
+
+  async delete(key: string) {
+    this.map.delete(key);
+  }
 }
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -65,8 +75,9 @@ export async function checkThrottle(store: AttemptStore, key: string): Promise<T
 export async function recordFailure(store: AttemptStore, key: string): Promise<ThrottleDecision> {
   const now = Date.now();
   const row = (await store.get(key)) ?? { count: 0, firstAt: now, lockedUntil: null };
-  const count = row.firstAt + WINDOW_MS < now ? 1 : row.count + 1;
-  const firstAt = row.firstAt + WINDOW_MS < now ? now : row.firstAt;
+  const expired = row.firstAt + WINDOW_MS < now;
+  const count = expired ? 1 : row.count + 1;
+  const firstAt = expired ? now : row.firstAt;
   const delay = lockoutMsFor(count);
   const lockedUntil = delay > 0 ? now + delay : null;
 
@@ -74,7 +85,46 @@ export async function recordFailure(store: AttemptStore, key: string): Promise<T
   return { allowed: delay === 0, retryAfterMs: delay, attemptsRemaining: Math.max(0, 10 - count) };
 }
 
+/**
+ * Fixed-window rate limiter for endpoints like signup and password recovery
+ * where every attempt counts toward the quota even before a failure occurs.
+ */
+export async function consumeRateLimit(
+  store: AttemptStore,
+  key: string,
+  options: { limit: number; windowMs: number }
+): Promise<ThrottleDecision> {
+  const now = Date.now();
+  const existing = await store.get(key);
+  if (existing && existing.lockedUntil && existing.lockedUntil > now) {
+    return {
+      allowed: false,
+      retryAfterMs: existing.lockedUntil - now,
+      attemptsRemaining: 0
+    };
+  }
+
+  const expired = !existing || existing.firstAt + options.windowMs <= now;
+  const firstAt = expired ? now : existing.firstAt;
+  const count = expired ? 1 : existing.count + 1;
+  const overLimit = count > options.limit;
+  const retryAfterMs = overLimit ? Math.max(1000, firstAt + options.windowMs - now) : 0;
+  const lockedUntil = overLimit ? now + retryAfterMs : null;
+
+  await store.set(key, { count, firstAt, lockedUntil }, options.windowMs);
+  return {
+    allowed: !overLimit,
+    retryAfterMs,
+    attemptsRemaining: Math.max(0, options.limit - count)
+  };
+}
+
 export const clearFailures = (store: AttemptStore, key: string) => store.delete(key);
 
 export const accountKey = (email: string) => `login:account:${email.toLowerCase()}`;
 export const ipKey = (ip: string) => `login:ip:${ip}`;
+export const signupIpKey = (ip: string) => `signup:ip:${ip}`;
+export const signupEmailKey = (email: string) => `signup:email:${email.toLowerCase()}`;
+export const forgotIpKey = (ip: string) => `forgot:ip:${ip}`;
+export const forgotEmailKey = (email: string) => `forgot:email:${email.toLowerCase()}`;
+export const resetIpKey = (ip: string) => `reset:ip:${ip}`;

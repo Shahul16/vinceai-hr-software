@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from "node:crypto";
-import { prisma } from "@vw/db";
+import { withAuthContext } from "@vw/db";
 
 /**
  * Server-side sessions.
@@ -15,8 +15,9 @@ import { prisma } from "@vw/db";
  */
 
 export const SESSION_COOKIE = "vw_session";
-const ABSOLUTE_LIFETIME_MS = 12 * 60 * 60 * 1000;  // 12 hours
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000;            // 30 minutes
+export const ABSOLUTE_LIFETIME_MS = 12 * 60 * 60 * 1000;      // 12 hours
+export const MFA_ENROLMENT_LIFETIME_MS = 15 * 60 * 1000;      // 15 minutes
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;                        // 30 minutes
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -24,22 +25,26 @@ export async function createSession(args: {
   userId: string;
   organisationId?: string;
   mfaSatisfied: boolean;
+  ttlMs?: number;
   ipAddress?: string;
   userAgent?: string;
 }): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + ABSOLUTE_LIFETIME_MS);
+  const lifetime = args.ttlMs ?? ABSOLUTE_LIFETIME_MS;
+  const expiresAt = new Date(Date.now() + lifetime);
 
-  await prisma.session.create({
-    data: {
-      userId: args.userId,
-      tokenHash: hashToken(token),
-      organisationId: args.organisationId ?? null,
-      mfaSatisfied: args.mfaSatisfied,
-      ipAddress: args.ipAddress ?? null,
-      userAgent: args.userAgent ?? null,
-      expiresAt
-    }
+  await withAuthContext(async (tx) => {
+    await tx.session.create({
+      data: {
+        userId: args.userId,
+        tokenHash: hashToken(token),
+        organisationId: args.organisationId ?? null,
+        mfaSatisfied: args.mfaSatisfied,
+        ipAddress: args.ipAddress ?? null,
+        userAgent: args.userAgent ?? null,
+        expiresAt
+      }
+    });
   });
 
   return { token, expiresAt };
@@ -58,49 +63,55 @@ export async function resolveSession(token: string): Promise<ResolvedSession | n
   if (!token) return null;
   const now = new Date();
 
-  const session = await prisma.session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    select: {
-      id: true, userId: true, organisationId: true, mfaSatisfied: true,
-      expiresAt: true, revokedAt: true, lastSeenAt: true
+  return withAuthContext(async (tx) => {
+    const session = await tx.session.findUnique({
+      where: { tokenHash: hashToken(token) },
+      select: {
+        id: true, userId: true, organisationId: true, mfaSatisfied: true,
+        expiresAt: true, revokedAt: true, lastSeenAt: true
+      }
+    });
+
+    if (!session || session.revokedAt) return null;
+    if (session.expiresAt < now) return null;
+    if (now.getTime() - session.lastSeenAt.getTime() > IDLE_TIMEOUT_MS) {
+      await tx.session.update({ where: { id: session.id }, data: { revokedAt: now } });
+      return null;
     }
+
+    // Touch, but only once a minute — a write on every request is wasteful.
+    if (now.getTime() - session.lastSeenAt.getTime() > 60_000) {
+      await tx.session.update({ where: { id: session.id }, data: { lastSeenAt: now } });
+    }
+
+    return {
+      sessionId: session.id,
+      userId: session.userId,
+      organisationId: session.organisationId,
+      mfaSatisfied: session.mfaSatisfied
+    };
   });
-
-  if (!session || session.revokedAt) return null;
-  if (session.expiresAt < now) return null;
-  if (now.getTime() - session.lastSeenAt.getTime() > IDLE_TIMEOUT_MS) {
-    await prisma.session.update({ where: { id: session.id }, data: { revokedAt: now } });
-    return null;
-  }
-
-  // Touch, but only once a minute — a write on every request is wasteful.
-  if (now.getTime() - session.lastSeenAt.getTime() > 60_000) {
-    await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt: now } });
-  }
-
-  return {
-    sessionId: session.id,
-    userId: session.userId,
-    organisationId: session.organisationId,
-    mfaSatisfied: session.mfaSatisfied
-  };
 }
 
 export async function revokeSession(token: string): Promise<void> {
-  await prisma.session.updateMany({
-    where: { tokenHash: hashToken(token), revokedAt: null },
-    data: { revokedAt: new Date() }
+  await withAuthContext(async (tx) => {
+    await tx.session.updateMany({
+      where: { tokenHash: hashToken(token), revokedAt: null },
+      data: { revokedAt: new Date() }
+    });
   });
 }
 
 /** Revoke every session for a user — password change, removal from an
  *  organisation, or a report that a device was lost. */
 export async function revokeAllSessionsForUser(userId: string): Promise<number> {
-  const { count } = await prisma.session.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() }
+  return withAuthContext(async (tx) => {
+    const { count } = await tx.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() }
+    });
+    return count;
   });
-  return count;
 }
 
 export const sessionCookieOptions = {
@@ -110,3 +121,10 @@ export const sessionCookieOptions = {
   path: "/",
   maxAge: ABSOLUTE_LIFETIME_MS / 1000
 };
+
+export function sessionCookieOptionsFor(expiresAt: Date) {
+  return {
+    ...sessionCookieOptions,
+    maxAge: Math.max(60, Math.floor((expiresAt.getTime() - Date.now()) / 1000))
+  };
+}

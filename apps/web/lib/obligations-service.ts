@@ -1,5 +1,5 @@
 import type { EmployeeContext, EmployeeId, EmployerId, Pence } from "@vw/core";
-import { prisma, recordAudit, type Prisma, type TenantContext } from "@vw/db";
+import { recordAudit, tenantClient, withCronContext, withTenantContext, type Prisma, type TenantContext } from "@vw/db";
 import { deriveObligations, deriveStandingObligations, type DomainChange, type Obligation } from "@vw/obligations";
 import { assertIsoDate, type IsoDate, type Nation } from "@vw/workdays";
 
@@ -13,8 +13,12 @@ const iso = (d: Date | null): IsoDate | null =>
   d === null ? null : assertIsoDate(d.toISOString().slice(0, 10));
 
 /** Load an employee as the pure engine expects to see them. */
-export async function loadEmployeeContext(employeeId: string): Promise<EmployeeContext> {
-  const e = await prisma.employee.findUniqueOrThrow({
+export async function loadEmployeeContext(
+  employeeId: string,
+  dbClient?: Pick<Prisma.TransactionClient, "employee">
+): Promise<EmployeeContext> {
+  const client = dbClient ?? (await withCronContext(async (tx) => tx));
+  const e = await client.employee.findUniqueOrThrow({
     where: { id: employeeId },
     include: {
       sponsoredWorker: true,
@@ -98,10 +102,10 @@ export async function applyChange(args: {
   triggeredByEntityType?: string;
   triggeredByEntityId?: string;
 }): Promise<Obligation[]> {
-  const context = await loadEmployeeContext(args.employeeId);
-  const obligations = deriveObligations(args.change, context, args.today);
+  return withTenantContext(args.ctx, async (tx: Prisma.TransactionClient) => {
+    const context = await loadEmployeeContext(args.employeeId, tx);
+    const obligations = deriveObligations(args.change, context, args.today);
 
-  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     await args.mutate(tx);
     if (obligations.length > 0) {
       await tx.obligation.createMany({
@@ -123,51 +127,92 @@ export async function applyChange(args: {
         }))
       });
     }
-  });
 
-  await recordAudit({
-    ctx: args.ctx,
-    employerId: context.employee.employerId,
-    action: `change.${args.change.kind}`,
-    entityType: "Employee",
-    entityId: args.employeeId,
-    after: { change: args.change, obligationsCreated: obligations.map((o) => o.ruleId) }
-  });
+    await recordAudit({
+      ctx: args.ctx,
+      tx,
+      employerId: context.employee.employerId,
+      action: `change.${args.change.kind}`,
+      entityType: "Employee",
+      entityId: args.employeeId,
+      after: { change: args.change, obligationsCreated: obligations.map((o) => o.ruleId) }
+    });
 
-  return obligations;
+    return obligations;
+  });
 }
 
 /** Standing obligations across an employer, recalculated on a schedule. */
 export async function refreshStandingObligations(employerId: string, today: IsoDate): Promise<number> {
-  const employees = await prisma.employee.findMany({
+  return withCronContext(async (tx) => {
+    const employees = await tx.employee.findMany({
+      where: { employerId, status: { not: "left" }, deletedAt: null },
+      select: { id: true }
+    });
+
+    let created = 0;
+    for (const { id } of employees) {
+      const context = await loadEmployeeContext(id, tx);
+      const obligations = deriveStandingObligations(context, today);
+      for (const o of obligations) {
+        const exists = await tx.obligation.findFirst({
+          where: { employeeId: id, ruleId: o.ruleId, status: { in: ["open", "in_progress"] } },
+          select: { id: true }
+        });
+        if (exists) continue;
+        await tx.obligation.create({
+          data: {
+            employerId, employeeId: o.employeeId, ruleId: o.ruleId, severity: o.severity,
+            title: o.title, detail: o.detail, action: o.action,
+            createdOn: new Date(`${o.createdOn}T00:00:00Z`),
+            dueOn: new Date(`${o.dueOn}T00:00:00Z`),
+            workingDaysAllowed: o.workingDaysAllowed,
+            trace: o.trace as never, rulesVersion: o.rulesVersion
+          }
+        });
+        created++;
+      }
+    }
+    return created;
+  });
+}
+
+export async function refreshStandingObligationsForTenant(
+  ctx: TenantContext,
+  employerId: string,
+  today: IsoDate
+): Promise<number> {
+  const db = tenantClient(ctx);
+  const employees = await db.employee.findMany({
     where: { employerId, status: { not: "left" }, deletedAt: null },
     select: { id: true }
   });
-
   let created = 0;
   for (const { id } of employees) {
-    const context = await loadEmployeeContext(id);
-    const obligations = deriveStandingObligations(context, today);
-    for (const o of obligations) {
-      // Standing obligations are idempotent: one open row per rule per
-      // employee. Re-running the job must not spam the customer.
-      const exists = await prisma.obligation.findFirst({
-        where: { employeeId: id, ruleId: o.ruleId, status: { in: ["open", "in_progress"] } },
-        select: { id: true }
-      });
-      if (exists) continue;
-      await prisma.obligation.create({
-        data: {
-          employerId, employeeId: o.employeeId, ruleId: o.ruleId, severity: o.severity,
-          title: o.title, detail: o.detail, action: o.action,
-          createdOn: new Date(`${o.createdOn}T00:00:00Z`),
-          dueOn: new Date(`${o.dueOn}T00:00:00Z`),
-          workingDaysAllowed: o.workingDaysAllowed,
-          trace: o.trace as never, rulesVersion: o.rulesVersion
-        }
-      });
-      created++;
-    }
+    created += await withTenantContext(ctx, async (tx) => {
+      const context = await loadEmployeeContext(id, tx);
+      const obligations = deriveStandingObligations(context, today);
+      let added = 0;
+      for (const o of obligations) {
+        const exists = await tx.obligation.findFirst({
+          where: { employeeId: id, ruleId: o.ruleId, status: { in: ["open", "in_progress"] } },
+          select: { id: true }
+        });
+        if (exists) continue;
+        await tx.obligation.create({
+          data: {
+            employerId, employeeId: o.employeeId, ruleId: o.ruleId, severity: o.severity,
+            title: o.title, detail: o.detail, action: o.action,
+            createdOn: new Date(`${o.createdOn}T00:00:00Z`),
+            dueOn: new Date(`${o.dueOn}T00:00:00Z`),
+            workingDaysAllowed: o.workingDaysAllowed,
+            trace: o.trace as never, rulesVersion: o.rulesVersion
+          }
+        });
+        added++;
+      }
+      return added;
+    });
   }
   return created;
 }

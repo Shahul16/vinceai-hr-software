@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { formatMoney, type Pence } from "@vw/core";
-import { prisma, scopedEmployerFilter } from "@vw/db";
+import { scopedEmployerFilter, tenantClient } from "@vw/db";
 import { authProblem, currentContext } from "@/lib/auth-context";
 import { listDischargedObligations, listOpenObligations, listWorkers } from "@/lib/queries";
 
@@ -37,8 +37,9 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const format = searchParams.get("format") === "json" ? "json" : "csv";
 
+  const db = tenantClient(auth.ctx);
   const [employer, workers, openObligations, closedObligations] = await Promise.all([
-    prisma.employer.findFirst({
+    db.employer.findFirst({
       where: scopedEmployerFilter(auth.ctx),
       include: {
         sponsorLicences: {

@@ -4,7 +4,9 @@ import { SignupForm } from "@/components/SignupForm";
 import { planList, type PlanKey } from "@vw/billing";
 import { BrandMark } from "@/components/BrandMark";
 import { SiteFooter } from "@/components/SiteFooter";
+import { isCommercialOnboardingEnabled } from "@/lib/env";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Create your account" };
 
 export default async function SignupPage({
@@ -12,6 +14,7 @@ export default async function SignupPage({
 }: { searchParams: Promise<{ plan?: string }> }) {
   const { plan } = await searchParams;
   const planKey = planList().some((item) => item.key === plan) ? (plan as PlanKey) : undefined;
+  const onboardingEnabled = isCommercialOnboardingEnabled();
 
   return (
     <main className="min-h-screen bg-surface-warm text-ink-brand">
@@ -28,7 +31,16 @@ export default async function SignupPage({
                 Start your 14-day free trial and manage people and sponsor compliance in one place.
               </p>
               <div className="mt-6">
-                <SignupForm {...(planKey ? { planKey } : {})} />
+                {!onboardingEnabled ? (
+                  <div
+                    className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-950"
+                    role="status"
+                  >
+                    <strong>Pre-launch verification mode:</strong> Commercial workspace signup and
+                    real employee data processing are paused on this zero-cost staging environment.
+                  </div>
+                ) : null}
+                <SignupForm {...(planKey ? { planKey } : {})} disabled={!onboardingEnabled} />
               </div>
               <p className="mt-6 text-center text-sm text-ink-muted">
                 Already have an account?{" "}

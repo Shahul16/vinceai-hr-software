@@ -40,12 +40,13 @@ model Organisation {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  employers     Employer[]
-  users         Membership[]
-  subscriptions Subscription[]
-  invoices      Invoice[]
-  auditEvents   AuditEvent[]
-  webhookEvents ProcessedWebhookEvent[]
+  employers       Employer[]
+  users           Membership[]
+  subscriptions   Subscription[]
+  invoices        Invoice[]
+  auditEvents     AuditEvent[]
+  webhookEvents   ProcessedWebhookEvent[]
+  documentObjects DocumentObject[]
 }
 
 model User {
@@ -135,6 +136,7 @@ model Membership {
 
   @@unique([userId, organisationId, employerId])
   @@index([organisationId])
+  @@index([employerId])
 }
 
 enum Nation {
@@ -165,6 +167,7 @@ model Employer {
   sponsorLicences  SponsorLicence[]
   obligations      Obligation[]
   auditEvents      AuditEvent[]
+  documentObjects  DocumentObject[]
 
   @@index([organisationId])
 }
@@ -224,12 +227,13 @@ model Employee {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  employer            Employer              @relation(fields: [employerId], references: [id], onDelete: Cascade)
-  sponsoredWorker     SponsoredWorker?
-  rightToWorkChecks   RightToWorkCheck[]
+  employer             Employer              @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  sponsoredWorker      SponsoredWorker?
+  rightToWorkChecks    RightToWorkCheck[]
   immigrationDocuments ImmigrationDocument[]
-  absences            Absence[]
-  obligations         Obligation[]
+  documentObjects      DocumentObject[]
+  absences             Absence[]
+  obligations          Obligation[]
 
   @@unique([employerId, payrollId])
   @@index([employerId, status])
@@ -569,6 +573,8 @@ model ProcessedWebhookEvent {
   processedAt    DateTime @default(now())
 
   organisation Organisation? @relation(fields: [organisationId], references: [id])
+
+  @@index([organisationId])
 }
 
 // ─── RegWatch ────────────────────────────────────────────────────────────
@@ -619,6 +625,8 @@ model ChangeProposal {
   rejectedReason         String?
 
   detection ChangeDetection @relation(fields: [detectionId], references: [id], onDelete: Cascade)
+
+  @@index([detectionId])
 }
 
 model RuleVersion {
@@ -656,4 +664,69 @@ model AuditEvent {
   employer     Employer?    @relation(fields: [employerId], references: [id], onDelete: Cascade)
 
   @@index([organisationId, occurredAt])
+  @@index([employerId])
+}
+
+// ─── Security, storage, monitoring & scheduling ──────────────────────────
+
+model RateLimitBucket {
+  key         String    @id
+  count       Int       @default(0)
+  firstAt     DateTime
+  lockedUntil DateTime?
+  expiresAt   DateTime
+  updatedAt   DateTime  @updatedAt
+
+  @@index([expiresAt])
+}
+
+// APPEND-ONLY evidence object metadata stored in private Cloudflare R2.
+model DocumentObject {
+  id               String    @id @default(cuid())
+  organisationId   String
+  employerId       String
+  employeeId       String
+  category         String    // "right_to_work" | "immigration" | "sponsorship" | "hr"
+  fileName         String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  r2Key            String    @unique
+  uploadedByUserId String
+  retainUntil      DateTime  @db.Date
+  supersededById   String?
+  deletedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  employer     Employer     @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, employerId, employeeId])
+  @@index([retainUntil])
+}
+
+model EmailEvent {
+  id            String   @id @default(cuid())
+  svixId        String   @unique
+  resendEmailId String
+  eventType     String
+  recipient     String?
+  payload       Json
+  occurredAt    DateTime @default(now())
+
+  @@index([resendEmailId])
+  @@index([eventType, occurredAt])
+}
+
+model CronRun {
+  id         String    @id @default(cuid())
+  jobKey     String
+  periodKey  String
+  status     String
+  summary    Json?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@unique([jobKey, periodKey])
 }

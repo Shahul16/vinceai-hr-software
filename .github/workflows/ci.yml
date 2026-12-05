@@ -1,7 +1,8 @@
 name: CI
 
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main, "fix/**"]
   pull_request:
 
 jobs:
@@ -11,6 +12,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
+          POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: vince_workforce_test
         options: >-
@@ -21,14 +23,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9 }
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
 
-      # ── Architectural rules. These are not style preferences; each one
-      #    prevents a specific, previously-identified failure. ──
+      - name: Secret leakage check
+        run: |
+          if grep -rnE "sk_live_[0-9A-Za-z]{16,}|whsec_[0-9A-Za-z]{20,}|re_[0-9A-Za-z_]{20,}" \
+               apps packages scripts docs .github --include="*.ts" --include="*.tsx" --include="*.mjs" --include="*.md" --include="*.yml" \
+               | grep -v "node_modules"; then
+            echo "::error::Potential live secret committed to repository."
+            exit 1
+          fi
+
       - name: No float in the money path
         run: |
           if grep -rnE "parseFloat|Number\(.*\)\s*\*\s*0\.|toFixed\(2\)\s*\*" \
@@ -72,6 +83,18 @@ jobs:
             exit 1
           fi
 
+      - name: No untrusted raw SQL or direct tenant GUC tampering
+        run: |
+          if grep -rnE '\$(execute|query)RawUnsafe' apps packages --include="*.ts" --include="*.tsx" | grep -v node_modules; then
+            echo "::error::Unsafe dynamic raw SQL detected. Use Prisma delegates or tagged template queries."
+            exit 1
+          fi
+          if grep -rnE "set_config\(" apps packages --include="*.ts" --include="*.tsx" \
+               | grep -v node_modules | grep -v "\.test\.ts" | grep -v "packages/db/src/tenancy.ts"; then
+            echo "::error::Direct Postgres set_config() call outside packages/db/src/tenancy.ts."
+            exit 1
+          fi
+
       - name: No premature HMRC recognition claim
         run: |
           if grep -rniE "hmrc[- ]recognised|hmrc[- ]recognized|hmrc approved" \
@@ -83,9 +106,6 @@ jobs:
 
       - name: No implied Home Office submission
         run: |
-          # Catches claims that we submit to the Home Office, while allowing
-          # any NEGATED form ("we do not submit", "never submits", "cannot
-          # submit") — stating the boundary plainly is required, not banned.
           if grep -rniE "submit(s|ted)? to (the )?(home office|ukvi)|auto-submit to sms" \
                apps packages --include="*.ts" --include="*.tsx" \
                | grep -v node_modules \
@@ -94,27 +114,52 @@ jobs:
             exit 1
           fi
 
-      # Deploy preflight: verifies workspace deps, lazy loading, and Next.js/Vercel invariants.
-      - run: pnpm preflight
+      - name: Validate Prisma migrations and schema drift
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+        run: |
+          pnpm db:generate
+          pnpm --filter @vw/db exec prisma validate
+          pnpm db:deploy
+          pnpm db:harden
+          pnpm --filter @vw/db exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
 
-      - run: pnpm typecheck
-      - run: pnpm test
+      - name: Preflight, lint, typecheck, and test suite
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          AUTH_SECRET: ci-only-secret-value-at-least-32-chars
+          APP_URL: http://localhost:3000
+        run: |
+          pnpm preflight
+          pnpm --filter @vw/web lint
+          pnpm typecheck
+          pnpm test
 
-      # Build WITHOUT generating the Prisma client, deliberately. This proves
-      # the build has no build-time dependency on codegen or on a reachable
-      # database — the classic "@prisma/client did not initialize yet" deploy
-      # failure cannot regress silently.
-      - run: pnpm --filter @vw/web build
+      - name: Build without secrets (lazy loading check)
+        run: pnpm --filter @vw/web build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-      # Then the real production build path for Vercel.
-      - run: pnpm --filter @vw/db exec prisma generate
-      - run: pnpm --filter @vw/web build
+      - name: Verify production build path
+        run: |
+          pnpm --filter @vw/db exec prisma generate
+          pnpm --filter @vw/web build
         env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          COMMERCIAL_ONBOARDING_ENABLED: "false"
+          STRIPE_TEST_MODE_ONLY: "true"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
+          DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vince_workforce_test
           AUTH_SECRET: ci-only-secret-value-at-least-32-chars
+          MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           APP_URL: http://localhost:3000
           STRIPE_SECRET_KEY: sk_test_ci
           STRIPE_PUBLISHABLE_KEY: pk_test_ci
           STRIPE_WEBHOOK_SECRET: whsec_ci
+
+      - name: Dependency vulnerability check
+        run: pnpm audit --audit-level=moderate

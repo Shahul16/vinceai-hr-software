@@ -5,4 +5,4 @@ export * from "./checkout";
 export * from "./usage";
 export * from "./webhooks";
 export * from "./dunning";
-export { stripe, priceId } from "./stripe";
+export { stripe, priceId, validateStripeKeyEnvironment, type StripeEnvPolicyInput } from "./stripe";

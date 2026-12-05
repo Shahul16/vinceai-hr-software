@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { assertEmployeeInScope, prisma, recordAudit, scopedEmployerFilter } from "@vw/db";
+import { NotFoundError, assertEmployeeInScope, recordAudit, scopedEmployerFilter, tenantClient } from "@vw/db";
 import { assertIsoDate, isWorkingDay, workingDaysBetween, type Nation } from "@vw/workdays";
 import { applyChange } from "@/lib/obligations-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
@@ -46,8 +46,16 @@ export async function POST(req: Request) {
     );
   }
 
-  const employerId = await assertEmployeeInScope(auth.ctx, parsed.data.employeeId);
-  const employee = await prisma.employee.findUniqueOrThrow({
+  let employerId: string;
+  try {
+    employerId = await assertEmployeeInScope(auth.ctx, parsed.data.employeeId);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    }
+    throw err;
+  }
+  const employee = await tenantClient(auth.ctx).employee.findUniqueOrThrow({
     where: { id: parsed.data.employeeId },
     select: { nation: true }
   });
@@ -132,7 +140,8 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ title: "Validation failed", status: 422 }, { status: 422 });
   }
 
-  const absence = await prisma.absence.findFirst({
+  const db = tenantClient(auth.ctx);
+  const absence = await db.absence.findFirst({
     where: { id: parsed.data.id, employee: { deletedAt: null, employer: scopedEmployerFilter(auth.ctx) } },
     select: { id: true, employee: { select: { employerId: true } } }
   });
@@ -140,7 +149,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
   }
 
-  await prisma.absence.update({
+  await db.absence.update({
     where: { id: absence.id },
     data: { isAuthorised: parsed.data.status === "approved" }
   });

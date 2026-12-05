@@ -13,7 +13,9 @@ export default defineConfig({
       "@vw/obligations": pkg("obligations"),
       "@vw/billing": pkg("billing"),
       "@vw/contracts": pkg("contracts"),
-      "@vw/auth": pkg("auth")
+      "@vw/auth": pkg("auth"),
+      "@vw/db": pkg("db"),
+      "@": fileURLToPath(new URL("./apps/web", import.meta.url))
     }
   },
   test: {

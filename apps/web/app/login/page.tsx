@@ -8,8 +8,8 @@ export const metadata = { title: "Sign in" };
 
 export default async function LoginPage({
   searchParams
-}: { searchParams: Promise<{ mfa?: string; registered?: string; reset?: string; plan?: string }> }) {
-  const { mfa, registered, reset, plan } = await searchParams;
+}: { searchParams: Promise<{ mfa?: string; registered?: string; enrolled?: string; reset?: string; plan?: string }> }) {
+  const { mfa, registered, enrolled, reset, plan } = await searchParams;
 
   return (
     <main className="min-h-screen bg-surface-warm text-ink-brand">
@@ -29,7 +29,12 @@ export default async function LoginPage({
                 </p>
                 {registered === "1" ? (
                   <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">
-                    Your workspace is ready. Sign in to continue.
+                    Your workspace is ready. Sign in to set up two-factor authentication.
+                  </p>
+                ) : null}
+                {enrolled === "1" ? (
+                  <p className="mt-4 rounded-md bg-state-okBg px-3 py-2 text-[12.5px] text-state-ok">
+                    Two-factor authentication is active. Sign in with your password and 6-digit code.
                   </p>
                 ) : null}
                 {reset === "1" ? (

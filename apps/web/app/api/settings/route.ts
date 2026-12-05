@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma, recordAudit, scopedEmployerFilter, type Prisma } from "@vw/db";
+import { recordAudit, scopedEmployerFilter, tenantClient, withTenantContext, type Prisma } from "@vw/db";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 
 export const runtime = "nodejs";
@@ -30,7 +30,8 @@ export async function PATCH(req: Request) {
     );
   }
 
-  const employer = await prisma.employer.findFirst({
+  const db = tenantClient(auth.ctx);
+  const employer = await db.employer.findFirst({
     where: scopedEmployerFilter(auth.ctx),
     select: { id: true, organisationId: true }
   });
@@ -38,7 +39,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ title: "Employer not found", status: 404 }, { status: 404 });
   }
 
-  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  await withTenantContext(auth.ctx, async (tx: Prisma.TransactionClient) => {
     await tx.organisation.update({
       where: { id: employer.organisationId },
       data: { name: parsed.data.legalName }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma, recordAudit, scopedEmployerFilter } from "@vw/db";
+import { recordAudit, scopedEmployerFilter, tenantClient } from "@vw/db";
 import { assertIsoDate, workingDaysBetween, type Nation } from "@vw/workdays";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 import { isDemoDeployment } from "@/lib/env";
@@ -69,8 +69,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
+  const db = tenantClient(auth.ctx);
   // Tenant-scoped fetch: out of scope behaves exactly like not existing.
-  const obligation = await prisma.obligation.findFirst({
+  const obligation = await db.obligation.findFirst({
     where: { id, employer: scopedEmployerFilter(auth.ctx) },
     include: { employer: { select: { nation: true } } }
   });
@@ -89,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const nation = NATION_MAP[obligation.employer.nation] ?? "england-and-wales";
   const workingDaysLate = -Math.min(0, workingDaysBetween(today, dueOn, nation));
 
-  const updated = await prisma.obligation.updateMany({
+  const updated = await db.obligation.updateMany({
     where: { id, status: { in: ["open", "in_progress"] }, employer: scopedEmployerFilter(auth.ctx) },
     data: parsed.data.smsReference
       ? {
@@ -111,7 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       { status: 409 }
     );
   }
-  const closed = await prisma.obligation.findUniqueOrThrow({ where: { id } });
+  const closed = await db.obligation.findUniqueOrThrow({ where: { id } });
 
   await recordAudit({
     ctx: auth.ctx,
