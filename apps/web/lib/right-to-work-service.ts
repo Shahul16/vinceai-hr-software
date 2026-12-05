@@ -1,28 +1,19 @@
-import { prisma, recordAudit, type Prisma, type TenantContext } from "@vw/db";
+import { recordAudit, tenantClient, withTenantContext, type Prisma, type TenantContext } from "@vw/db";
 import { assessRightToWorkCheck, type RtwAssessment, type RtwInput } from "@vw/obligations";
 import { assertIsoDate } from "@vw/workdays";
 
 export type { RtwInput, RtwAssessment };
 
-/**
- * Recording a right to work check.
- *
- * The product's position, which the UI copy must match: we record what the
- * employer DID. We never assert that someone has the right to work, and we
- * never decide whether a check was performed correctly — that is the
- * employer's statutory duty and, where it turns on judgement, a question for
- * an immigration adviser.
- *
- * What we do add is the arithmetic they get wrong: which statutory excuse
- * the check produces, when it expires, when the follow-up is due, and how
- * long the evidence must be kept (employment + 2 years — different from
- * every other retention period in the schema).
- */
+export class InvalidEvidenceReferenceError extends Error {
+  constructor(message = "One or more attached evidence documents were not found in this employee's scope.") {
+    super(message);
+    this.name = "InvalidEvidenceReferenceError";
+  }
+}
 
 /**
- * Persist a check. Append-only: a correction is a NEW row that supersedes
- * the old one, never an edit. The database enforces this with a trigger, so
- * a bug here cannot rewrite the evidence.
+ * Persist a Right-to-Work check. Append-only: a correction is a NEW row
+ * referencing the old one via `supersededById`.
  */
 export async function recordRightToWorkCheck(args: {
   ctx: TenantContext;
@@ -30,7 +21,8 @@ export async function recordRightToWorkCheck(args: {
   input: RtwInput;
   supersedesId?: string;
 }): Promise<{ id: string; assessment: RtwAssessment }> {
-  const employee = await prisma.employee.findUniqueOrThrow({
+  const db = tenantClient(args.ctx);
+  const employee = await db.employee.findUniqueOrThrow({
     where: { id: args.employeeId },
     select: { employerId: true, employmentStartDate: true, leavingDate: true }
   });
@@ -43,7 +35,36 @@ export async function recordRightToWorkCheck(args: {
     today
   );
 
-  const created = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const uniqueKeys = [...new Set(args.input.evidenceKeys.filter(Boolean))];
+
+  const created = await withTenantContext(args.ctx, async (tx: Prisma.TransactionClient) => {
+    if (uniqueKeys.length > 0) {
+      const ownedDocs = await tx.documentObject.findMany({
+        where: {
+          organisationId: args.ctx.organisationId,
+          employerId: employee.employerId,
+          employeeId: args.employeeId,
+          deletedAt: null,
+          r2Key: { in: uniqueKeys }
+        },
+        select: { id: true, r2Key: true, retainUntil: true }
+      });
+      if (ownedDocs.length !== uniqueKeys.length) {
+        throw new InvalidEvidenceReferenceError();
+      }
+      if (assessment.retainUntil) {
+        const targetRetain = new Date(`${assessment.retainUntil}T00:00:00Z`);
+        for (const doc of ownedDocs) {
+          if (doc.retainUntil < targetRetain) {
+            await tx.documentObject.update({
+              where: { id: doc.id },
+              data: { retainUntil: targetRetain }
+            });
+          }
+        }
+      }
+    }
+
     if (args.supersedesId) {
       const previous = await tx.rightToWorkCheck.findFirst({
         where: {
@@ -56,6 +77,7 @@ export async function recordRightToWorkCheck(args: {
       });
       if (!previous) throw new Error("Superseded right-to-work check is not in scope or is already superseded");
     }
+
     const row = await tx.rightToWorkCheck.create({
       data: {
         employeeId: args.employeeId,
@@ -70,7 +92,7 @@ export async function recordRightToWorkCheck(args: {
         excuseExpiresOn: assessment.excuseExpiresOn ? new Date(`${assessment.excuseExpiresOn}T00:00:00Z`) : null,
         followUpDueOn: assessment.followUpDueOn ? new Date(`${assessment.followUpDueOn}T00:00:00Z`) : null,
         retainUntil: assessment.retainUntil ? new Date(`${assessment.retainUntil}T00:00:00Z`) : null,
-        evidenceKeys: args.input.evidenceKeys
+        evidenceKeys: uniqueKeys
       }
     });
 
@@ -81,7 +103,6 @@ export async function recordRightToWorkCheck(args: {
       });
     }
 
-    // A confirmed check discharges the blocking "no check on file" obligation.
     if (assessment.excuse !== "none") {
       await tx.obligation.updateMany({
         where: { employeeId: args.employeeId, ruleId: "RTW-BEFORE-START", status: { in: ["open", "in_progress"] } },
@@ -89,17 +110,22 @@ export async function recordRightToWorkCheck(args: {
       });
     }
 
-    return row;
-  });
+    await recordAudit({
+      ctx: args.ctx,
+      tx,
+      employerId: employee.employerId,
+      action: "rtw.recorded",
+      entityType: "RightToWorkCheck",
+      entityId: row.id,
+      after: {
+        method: args.input.method,
+        outcome: args.input.outcome,
+        excuse: assessment.excuse,
+        evidenceCount: uniqueKeys.length
+      }
+    });
 
-  await recordAudit({
-    ctx: args.ctx,
-    employerId: employee.employerId,
-    action: "rtw.recorded",
-    entityType: "RightToWorkCheck",
-    entityId: created.id,
-    after: { method: args.input.method, outcome: args.input.outcome, excuse: assessment.excuse }
-    // Deliberately not logging the share code or evidence keys.
+    return row;
   });
 
   return { id: created.id, assessment };

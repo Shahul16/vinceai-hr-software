@@ -6,7 +6,7 @@ import { StatePill } from "@/components/StatePill";
 import { Shell } from "@/components/Shell";
 import { assertCanManageBilling, currentContext, organisationOf } from "@/lib/auth-context";
 import { CheckoutButton } from "@/components/CheckoutButton";
-import { getPlan, planList, type PlanKey } from "@vw/billing";
+import { approvedLaunchPlans, getPlan, isApprovedLaunchPlan, type PlanKey } from "@vw/billing";
 
 export const metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";
@@ -23,8 +23,8 @@ export default async function BillingPage({
   searchParams
 }: { searchParams: Promise<{ checkout?: string; plan?: string }> }) {
   const { plan: requestedPlan } = await searchParams;
-  const planKey = planList().some((item) => item.key === requestedPlan)
-    ? (requestedPlan as PlanKey)
+  const planKey = requestedPlan && isApprovedLaunchPlan(requestedPlan)
+    ? requestedPlan
     : undefined;
 
   const auth = await currentContext();
@@ -37,7 +37,7 @@ export default async function BillingPage({
 
   if (!preview) {
     const selectedPlan = getPlan(planKey ?? "sponsor_growth");
-    const sponsorPlans = planList().filter((p) => p.module === "sponsor");
+    const sponsorPlans = approvedLaunchPlans();
     return (
       <Shell organisationName={organisation?.name ?? "Vince AI Workforce"} current="/settings">
         <div className="max-w-narrow space-y-6">

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { assertEmployeeInScope } from "@vw/db";
+import { NotFoundError, assertEmployeeInScope } from "@vw/db";
 import { assertIsoDate } from "@vw/workdays";
-import { recordRightToWorkCheck } from "@/lib/right-to-work-service";
+import { InvalidEvidenceReferenceError, recordRightToWorkCheck } from "@/lib/right-to-work-service";
 import { assertCanWrite, authProblem, currentContext } from "@/lib/auth-context";
 import { isDemoDeployment } from "@/lib/env";
 import { demoRecordRightToWork } from "@/lib/demo-store";
@@ -18,7 +18,7 @@ const body = z.object({
   listType: z.enum(["A", "B"]).nullable().default(null),
   statusExpiresOn: iso.nullable().default(null),
   shareCodeLast4: z.string().length(4).nullable().default(null),
-  evidenceKeys: z.array(z.string()).default([]),
+  evidenceKeys: z.array(z.string().min(1)).max(20).default([]),
   supersedesId: z.string().optional()
 });
 
@@ -67,32 +67,39 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  await assertEmployeeInScope(auth.ctx, id);
+  try {
+    await assertEmployeeInScope(auth.ctx, id);
+    const { supersedesId, ...input } = parsed.data;
+    const result = await recordRightToWorkCheck({
+      ctx: auth.ctx,
+      employeeId: id,
+      input: {
+        method: input.method,
+        performedOn: assertIsoDate(input.performedOn),
+        outcome: input.outcome,
+        listType: input.listType,
+        statusExpiresOn: input.statusExpiresOn ? assertIsoDate(input.statusExpiresOn) : null,
+        shareCodeLast4: input.shareCodeLast4,
+        evidenceKeys: input.evidenceKeys
+      },
+      ...(supersedesId ? { supersedesId } : {})
+    });
 
-  const { supersedesId, ...input } = parsed.data;
-  const result = await recordRightToWorkCheck({
-    ctx: auth.ctx,
-    employeeId: id,
-    input: {
-      method: input.method,
-      performedOn: assertIsoDate(input.performedOn),
-      outcome: input.outcome,
-      listType: input.listType,
-      statusExpiresOn: input.statusExpiresOn ? assertIsoDate(input.statusExpiresOn) : null,
-      shareCodeLast4: input.shareCodeLast4,
-      evidenceKeys: input.evidenceKeys
-    },
-    ...(supersedesId ? { supersedesId } : {})
-  });
-
-  return NextResponse.json({
-    id: result.id,
-    excuse: result.assessment.excuse,
-    excuseExpiresOn: result.assessment.excuseExpiresOn,
-    followUpDueOn: result.assessment.followUpDueOn,
-    retainUntil: result.assessment.retainUntil,
-    // Surfaced, never suppressed. A check performed late still gets recorded,
-    // but the employer is told plainly what it does and does not cover.
-    warnings: result.assessment.warnings
-  });
+    return NextResponse.json({
+      id: result.id,
+      excuse: result.assessment.excuse,
+      excuseExpiresOn: result.assessment.excuseExpiresOn,
+      followUpDueOn: result.assessment.followUpDueOn,
+      retainUntil: result.assessment.retainUntil,
+      warnings: result.assessment.warnings
+    });
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    }
+    if (err instanceof InvalidEvidenceReferenceError) {
+      return NextResponse.json({ title: "Invalid evidence reference", status: 422, detail: err.message }, { status: 422 });
+    }
+    throw err;
+  }
 }

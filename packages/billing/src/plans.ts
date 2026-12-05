@@ -157,7 +157,42 @@ export const PLANS: Record<PlanKey, Plan> = {
   }
 };
 
+export type ApprovedLaunchPlanKey = "sponsor_essential" | "sponsor_growth" | "sponsor_scale";
+
+export const APPROVED_LAUNCH_PLAN_KEYS: readonly ApprovedLaunchPlanKey[] = [
+  "sponsor_essential",
+  "sponsor_growth",
+  "sponsor_scale"
+] as const;
+
+const APPROVED_SET = new Set<string>(APPROVED_LAUNCH_PLAN_KEYS);
+
+export function isApprovedLaunchPlan(key: string): key is ApprovedLaunchPlanKey {
+  return APPROVED_SET.has(key);
+}
+
+export function validateConfiguredPrices(planKey: ApprovedLaunchPlanKey, envSource: Record<string, string | undefined> = process.env): string[] {
+  const plan = getPlan(planKey);
+  const missing: string[] = [];
+  if (plan.basePence > 0) {
+    const base = envSource[plan.stripeBasePriceEnv];
+    if (!base || !base.startsWith("price_")) {
+      missing.push(plan.stripeBasePriceEnv);
+    }
+  }
+  if (plan.perUnitPence > 0) {
+    const metered = envSource[plan.stripeMeteredPriceEnv];
+    if (!metered || !metered.startsWith("price_")) {
+      missing.push(plan.stripeMeteredPriceEnv);
+    }
+  }
+  return missing;
+}
+
 export const planList = (): Plan[] => Object.values(PLANS);
+
+export const approvedLaunchPlans = (): Plan[] =>
+  APPROVED_LAUNCH_PLAN_KEYS.map((key) => PLANS[key]);
 
 export function getPlan(key: PlanKey): Plan {
   const p = PLANS[key];

@@ -2,8 +2,8 @@
 
 ## 1. Prerequisites
 
-- Node 22+, pnpm 9+
-- PostgreSQL 16 (local, or a Neon branch)
+- Node 24+ (`24.11.0`, matching `.node-version`), pnpm 9+
+- PostgreSQL 16/17 (local PostgreSQL 16 or Supabase PostgreSQL 17)
 - A Stripe account with **UK Bacs Direct Debit enabled** (request it in the
   Stripe dashboard under Settings → Payment methods; approval takes a day or
   two, so do this first)
