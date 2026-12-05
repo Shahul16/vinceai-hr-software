@@ -46,6 +46,7 @@
    ```bash
    BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh ./backups
    BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh --verify ./backups/vince-workforce-<timestamp>.dump.enc
+   RESTORE_CONFIRM=YES BACKUP_PASSPHRASE="your-strong-passphrase" ./scripts/backup-encrypted.sh --restore ./backups/vince-workforce-<timestamp>.dump.enc "$LOCAL_RESTORE_DATABASE_URL"
    ```
 
 ---

@@ -8,6 +8,7 @@ set -euo pipefail
 # Usage:
 #   DIRECT_DATABASE_URL="postgresql://..." BACKUP_PASSPHRASE="..." ./scripts/backup-encrypted.sh [output_dir]
 #   BACKUP_PASSPHRASE="..." ./scripts/backup-encrypted.sh --verify <path-to-file.dump.enc>
+#   BACKUP_PASSPHRASE="..." RESTORE_CONFIRM=YES ./scripts/backup-encrypted.sh --restore <path-to-file.dump.enc> <target_database_url>
 
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
   echo "Error: pg_dump and pg_restore must be installed and on PATH." >&2
@@ -61,6 +62,39 @@ if [[ "${1:-}" == "--verify" ]]; then
     -pass env:BACKUP_PASSPHRASE -in "$enc_file" -out "$tmp_dump"
   table_count="$(pg_restore --list "$tmp_dump" | grep -c 'TABLE DATA ' || true)"
   echo "Verified encrypted backup: $enc_file ($table_count table data entries readable)."
+  exit 0
+fi
+
+if [[ "${1:-}" == "--restore" ]]; then
+  enc_file="${2:-}"
+  target_url="${3:-${DIRECT_DATABASE_URL:-${DATABASE_URL:-}}}"
+  if [[ -z "$enc_file" || ! -f "$enc_file" || -z "$target_url" ]]; then
+    echo "Usage: RESTORE_CONFIRM=YES BACKUP_PASSPHRASE=... $0 --restore <path-to-file.dump.enc> <target_database_url>" >&2
+    exit 1
+  fi
+  if [[ "${RESTORE_CONFIRM:-}" != "YES" ]]; then
+    echo "Error: Set RESTORE_CONFIRM=YES to authorize database restore." >&2
+    exit 1
+  fi
+  if [[ "${ALLOW_REMOTE_RESTORE:-}" != "YES" ]] && ! printf '%s' "$target_url" | grep -qE '@(localhost|127\.0\.0\.1|\[::1\])[:/]'; then
+    echo "Error: Refusing non-local restore target without ALLOW_REMOTE_RESTORE=YES." >&2
+    exit 1
+  fi
+  if [[ -f "${enc_file}.sha256" ]]; then
+    expected_sum="$(awk '{print $1}' "${enc_file}.sha256")"
+    actual_sum="$(sha256_file "$enc_file")"
+    if [[ "$expected_sum" != "$actual_sum" ]]; then
+      echo "Checksum verification FAILED for $enc_file" >&2
+      exit 1
+    fi
+  fi
+  get_passphrase
+  tmp_dump="$(mktemp "${TMPDIR:-/tmp}/vw-restore-XXXXXX.dump")"
+  trap 'rm -f "$tmp_dump"' EXIT
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+    -pass env:BACKUP_PASSPHRASE -in "$enc_file" -out "$tmp_dump"
+  pg_restore --no-owner --no-privileges --clean --if-exists --dbname="$target_url" "$tmp_dump"
+  echo "Restored encrypted backup cleanly from $enc_file (re-run 'pnpm db:harden' if restoring to a fresh database to ensure vw_app role grants)."
   exit 0
 fi
 
